@@ -11,18 +11,20 @@ Windows: use `gradlew.bat`. Bash/git-bash: use `./gradlew`.
 - Run a single test method: `gradlew.bat test --tests "magic.MagicEventTest.calculateLikeliHoodPerWinForGivenGameWinPercentage"`
 - Run the app: `gradlew.bat run` (the `application` plugin is configured, `mainClass = 'Application'`)
 
-Requires a JDK 19 (Gradle toolchain, auto-detected from `~/.jdks/` etc.).
+Requires a JDK 21 (Gradle toolchain, auto-detected from `~/.jdks/` etc.).
 
 Test reports land in `build/reports/tests/test/index.html`.
 
-## External dependency: probability-math
+## External dependency: probability-math (MathLib)
 
 The probability engine (`math` package) lives in the separate `probability-math`
-repo and is consumed as `com.stats:probability-math`. It is wired in via Gradle
-**composite build** — `includeBuild '../probability-math'` in `settings.gradle` —
-so `probability-math` must be checked out as a sibling folder. Without the
-sibling, `gradlew.bat publishToMavenLocal` in the library repo plus commenting
-out the `includeBuild` line falls back to `~/.m2`.
+GitHub repo (published as `MathLib`) and is consumed via
+[JitPack](https://jitpack.io) as `com.github.dnoble539:MathLib:v1.1.0` (see
+`maven { url 'https://jitpack.io' }` in `repositories` and the `implementation`
+line in `build.gradle`). JitPack builds the tagged commit on demand — no sibling
+checkout or local publish is required. To pick up a new library release, bump
+the version string in the `implementation` line to the new git tag from the
+`probability-math` repo.
 
 `math.Probability`, `math.MathFunctions.sum`, and
 `math.StochasticFunctions.probabilityForMHitsInNTries` are the entry points used
