@@ -11,7 +11,7 @@ public record CashPrize(CashAmount amount) implements Prize {
     public CashPrize {
         Objects.requireNonNull(amount, "amount");
         if (amount.amount().signum() < 0) {
-            throw new IllegalArgumentException("Prize must not be negative");
+            throw new InvalidEventException("Prize must not be negative");
         }
     }
 

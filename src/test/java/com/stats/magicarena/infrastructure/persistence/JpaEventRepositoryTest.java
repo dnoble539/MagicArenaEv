@@ -1,6 +1,7 @@
 package com.stats.magicarena.infrastructure.persistence;
 
 import com.stats.magicarena.domain.event.CashPrize;
+import com.stats.magicarena.domain.event.DuplicateEventNameException;
 import com.stats.magicarena.domain.event.EventEntryPrize;
 import com.stats.magicarena.domain.event.EventId;
 import com.stats.magicarena.domain.event.EventRepository;
@@ -13,6 +14,7 @@ import jakarta.persistence.PersistenceContext;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -20,6 +22,7 @@ import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest
 @Transactional
@@ -58,6 +61,33 @@ class JpaEventRepositoryTest {
     @Test
     void unknownEventIsNotFound() {
         assertThat(repository.findById(new EventId(-1))).isEmpty();
+    }
+
+    @Test
+    void knowsWhetherNameIsTaken() {
+        repository.save(day2());
+        clearPersistenceContext();
+
+        assertThat(repository.existsByName("Day 2")).isTrue();
+        assertThat(repository.existsByName("Day 3")).isFalse();
+    }
+
+    @Test
+    void savingDuplicateNameFailsEvenWithoutPriorCheck() {
+        repository.save(day2());
+
+        assertThatThrownBy(() -> repository.save(day2()))
+                .isInstanceOf(DuplicateEventNameException.class)
+                .hasMessageContaining("Day 2");
+    }
+
+    @Test
+    void otherIntegrityViolationsAreNotReportedAsDuplicateName() {
+        MagicEvent referencingUnknownEvent = new MagicEvent("Day 1", 7, 2, gems(5000), Map.of(
+                7, Set.of(new EventEntryPrize(new EventId(-1), day2()))));
+
+        assertThatThrownBy(() -> repository.save(referencingUnknownEvent))
+                .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test

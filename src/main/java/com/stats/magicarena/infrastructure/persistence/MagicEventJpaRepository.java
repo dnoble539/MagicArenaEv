@@ -9,4 +9,6 @@ interface MagicEventJpaRepository extends JpaRepository<MagicEventEntity, Long> 
 
     @EntityGraph(attributePaths = "prizes")
     List<MagicEventEntity> findAllByOrderByIdAsc();
+
+    boolean existsByName(String name);
 }

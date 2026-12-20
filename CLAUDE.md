@@ -61,8 +61,13 @@ Directs). Alle Arithmetik nutzt `BigDecimal` — nicht auf `double` umstellen.
     Startgebühr) des referenzierten Events.
   - `WinProbabilities`: Standard-Gewinnwahrscheinlichkeit plus optionale
     Wahrscheinlichkeiten pro Preis-Event (`EventId`); fehlt eine, gilt der Standard.
-  - Port `EventRepository` (`save`, `findById`, `findAll`) arbeitet mit
-    `StoredEvent(EventId, MagicEvent)`, da `MagicEvent` selbst keine ID trägt.
+  - Port `EventRepository` (`save`, `findById`, `findAll`, `existsByName`)
+    arbeitet mit `StoredEvent(EventId, MagicEvent)`, da `MagicEvent` selbst keine
+    ID trägt.
+  - Event-Namen sind eindeutig: `DuplicateEventNameException` (Domain), geworfen
+    vom Service (Vorabprüfung) und vom Repository-Adapter (Unique-Constraint,
+    falls zwei Requests gleichzeitig denselben Namen anlegen).
+  - Fachlich ungültige Werte werfen `InvalidEventException`.
   - Wertgleichheit: `MagicEvent` verwirft Siegzahlen mit leerer Preismenge,
     `CashAmount.equals` vergleicht Beträge per `compareTo` (Skala egal, z. B.
     `1500` = `1500.0000` aus der DB).
@@ -76,8 +81,27 @@ Directs). Alle Arithmetik nutzt `BigDecimal` — nicht auf `double` umstellen.
   selbst (`from(domain)` / `toDomain(...)`); `PrizeEntity` speichert für
   Preis-Events nur `prizeEventId` (keine JPA-Assoziation), der Adapter lädt das
   referenzierte Event rekursiv nach. `findAll` holt Events samt Preisen per
-  `@EntityGraph` in einer Abfrage. Integrationstests laufen gegen den Port mit
+  `@EntityGraph` in einer Abfrage. `save` nutzt `saveAndFlush` und übersetzt
+  eine Verletzung von `uq_magic_event_name` (erkannt über den Constraint-Namen
+  der Hibernate-`ConstraintViolationException`) in
+  `DuplicateEventNameException`; andere Integritätsfehler werden durchgereicht.
+  Integrationstests laufen gegen den Port mit
   `flush()`/`clear()` des `EntityManager`, damit wirklich aus der DB gelesen wird.
+- **`com.stats.magicarena.application.event`** — `EventService` (Use Cases,
+  Transaktionsgrenze). Übersetzt `CreateEventCommand`/`PrizeCommand` in die
+  Domain: löst `EventId`-Referenzen auf Preis-Events über das Repository auf,
+  lehnt doppelte Preise je Siegzahl ab (die Domain nutzt `Set<Prize>`, Duplikate
+  gingen sonst still verloren) und prüft Namenseindeutigkeit vorab.
+  Exception: `EventNotFoundException`.
+- **`com.stats.magicarena.api`** — `event.EventController` mit Request-/Response-
+  Records, die selbst mappen (`toCommand()` / `from(...)`). `PrizeDto` ist sealed
+  und per Jackson-`type` polymorph (`CASH`, `EVENT_ENTRY`). Bean Validation in
+  DTOs nur für Pflichtfelder; fachliche Regeln (z. B. `wins <= maxWins`) prüft
+  allein die Domain (`InvalidEventException`). `MoneyDto.from` normalisiert die
+  Skala (`1500.0000` → `1500`). `ApiExceptionHandler` liefert `ProblemDetail`:
+  400 (Bean Validation mit `errors`-Liste, unlesbares JSON,
+  `InvalidEventException`), 404 (`EventNotFoundException`), 409
+  (`DuplicateEventNameException`).
 - **Datenbank** — Schema ausschließlich über Liquibase
   (`src/main/resources/db/changelog`, YAML; Check-Constraints als `sql`-Change,
   da Liquibase Core kein `addCheckConstraint` kennt). Hibernate nur mit
@@ -150,7 +174,8 @@ Regeln:
 ### REST-API
 
 - `POST /api/events` legt ein Event an (inkl. Preisstruktur und Referenzen auf
-  Preis-Events).
+  Preis-Events) und antwortet mit 201 + `Location`. Ein Preis-Event muss bereits
+  existieren, doppelte Preise je Siegzahl werden abgelehnt (400).
 - `GET /api/events` und `GET /api/events/{id}` lesen Events.
 - Es gibt vorerst kein Ändern oder Löschen.
 - Für die Berechnung gibt es einen Endpunkt für ein Event und eine
@@ -190,6 +215,7 @@ Regeln:
      `ExchangeRateProvider`-Implementierung auf DB-Basis.
   5. REST: Events anlegen und lesen.
   6. REST: Berechnungsendpunkt inkl. Wahrscheinlichkeiten pro Preis-Event.
-  7. Startdaten per Liquibase, übrige Event-Klassen und das alte `Application.main`
-     entfernen, OpenAPI, ProblemDetail, README für die Fachlichkeit
-     (Berechnung der Verteilung, Preis-Events).
+  7. Startdaten per Liquibase (Altcode ist bereits in Schritt 2 entfallen,
+     Preistabellen stehen in Commit `f587b20`), OpenAPI, README für die
+     Fachlichkeit (Berechnung der Verteilung, Preis-Events). `ProblemDetail`
+     ist seit Schritt 5 vorhanden.

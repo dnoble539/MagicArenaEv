@@ -14,6 +14,6 @@ class MagicArenaApplicationTest {
 
     @Test
     void mainStartsApplication() {
-        assertThatCode(() -> MagicArenaApplication.main(new String[0])).doesNotThrowAnyException();
+        assertThatCode(() -> MagicArenaApplication.main(new String[]{"--server.port=0"})).doesNotThrowAnyException();
     }
 }

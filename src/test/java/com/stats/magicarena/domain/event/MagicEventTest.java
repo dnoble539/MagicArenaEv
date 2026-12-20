@@ -90,13 +90,13 @@ class MagicEventTest {
 
     @Test
     void rejectsInvalidEvents() {
-        assertThatThrownBy(() -> new MagicEvent(" ", 1, 1, gems(0), Map.of())).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new MagicEvent("Direct", 0, 1, gems(0), Map.of())).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new MagicEvent("Direct", 1, 0, gems(0), Map.of())).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new MagicEvent("Direct", 1, 1, gems(-1), Map.of())).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new MagicEvent("Direct", 1, 1, gems(0), Map.of(2, Set.of()))).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new MagicEvent("Direct", 1, 1, gems(0), Map.of(-1, Set.of()))).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new CashPrize(gems(-1))).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new MagicEvent(" ", 1, 1, gems(0), Map.of())).isInstanceOf(InvalidEventException.class);
+        assertThatThrownBy(() -> new MagicEvent("Direct", 0, 1, gems(0), Map.of())).isInstanceOf(InvalidEventException.class);
+        assertThatThrownBy(() -> new MagicEvent("Direct", 1, 0, gems(0), Map.of())).isInstanceOf(InvalidEventException.class);
+        assertThatThrownBy(() -> new MagicEvent("Direct", 1, 1, gems(-1), Map.of())).isInstanceOf(InvalidEventException.class);
+        assertThatThrownBy(() -> new MagicEvent("Direct", 1, 1, gems(0), Map.of(2, Set.of()))).isInstanceOf(InvalidEventException.class);
+        assertThatThrownBy(() -> new MagicEvent("Direct", 1, 1, gems(0), Map.of(-1, Set.of()))).isInstanceOf(InvalidEventException.class);
+        assertThatThrownBy(() -> new CashPrize(gems(-1))).isInstanceOf(InvalidEventException.class);
     }
 
     static MagicEvent premierDraft() {

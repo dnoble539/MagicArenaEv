@@ -19,17 +19,17 @@ public record MagicEvent(String name, int maxWins, int maxLosses, CashAmount ent
 
     public MagicEvent {
         if (name == null || name.isBlank()) {
-            throw new IllegalArgumentException("Event needs a name");
+            throw new InvalidEventException("Event needs a name");
         }
         if (maxWins < 1 || maxLosses < 1) {
-            throw new IllegalArgumentException("maxWins and maxLosses must be at least 1");
+            throw new InvalidEventException("maxWins and maxLosses must be at least 1");
         }
         Objects.requireNonNull(entryFee, "entryFee");
         if (entryFee.amount().signum() < 0) {
-            throw new IllegalArgumentException("Entry fee must not be negative");
+            throw new InvalidEventException("Entry fee must not be negative");
         }
         if (prizes.keySet().stream().anyMatch(wins -> wins < 0 || wins > maxWins)) {
-            throw new IllegalArgumentException("Prizes are only possible for 0 to " + maxWins + " wins");
+            throw new InvalidEventException("Prizes are only possible for 0 to " + maxWins + " wins");
         }
         prizes = prizes.entrySet().stream()
                 .filter(entry -> !entry.getValue().isEmpty())

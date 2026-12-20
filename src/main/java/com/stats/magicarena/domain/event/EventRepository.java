@@ -10,4 +10,6 @@ public interface EventRepository {
     Optional<StoredEvent> findById(EventId id);
 
     List<StoredEvent> findAll();
+
+    boolean existsByName(String name);
 }
