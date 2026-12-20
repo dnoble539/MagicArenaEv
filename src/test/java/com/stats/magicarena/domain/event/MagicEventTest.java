@@ -80,6 +80,15 @@ class MagicEventTest {
     }
 
     @Test
+    void winCountsWithoutPrizesAreDropped() {
+        MagicEvent withEmptyPrizeSet = new MagicEvent("Direct", 1, 1, gems(10), Map.of(0, Set.of(), 1, Set.of(new CashPrize(gems(100)))));
+        MagicEvent withoutEntry = new MagicEvent("Direct", 1, 1, gems(10), Map.of(1, Set.of(new CashPrize(gems(100)))));
+
+        assertThat(withEmptyPrizeSet).isEqualTo(withoutEntry);
+        assertThat(withEmptyPrizeSet.prizes()).containsOnlyKeys(1);
+    }
+
+    @Test
     void rejectsInvalidEvents() {
         assertThatThrownBy(() -> new MagicEvent(" ", 1, 1, gems(0), Map.of())).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new MagicEvent("Direct", 0, 1, gems(0), Map.of())).isInstanceOf(IllegalArgumentException.class);

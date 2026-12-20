@@ -37,6 +37,18 @@ public record CashAmount(BigDecimal amount, Currency currency) {
         return new CashAmount(amount.multiply(rate), target);
     }
 
+    @Override
+    public boolean equals(Object other) {
+        return other instanceof CashAmount that
+                && currency == that.currency
+                && amount.compareTo(that.amount) == 0;
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(amount.stripTrailingZeros(), currency);
+    }
+
     private void requireSameCurrency(CashAmount other) {
         if (other.currency != currency) {
             throw new IllegalArgumentException("Currency mismatch: " + currency + " and " + other.currency);

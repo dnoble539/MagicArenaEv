@@ -32,6 +32,7 @@ public record MagicEvent(String name, int maxWins, int maxLosses, CashAmount ent
             throw new IllegalArgumentException("Prizes are only possible for 0 to " + maxWins + " wins");
         }
         prizes = prizes.entrySet().stream()
+                .filter(entry -> !entry.getValue().isEmpty())
                 .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, entry -> Set.copyOf(entry.getValue())));
     }
 

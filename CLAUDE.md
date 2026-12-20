@@ -61,10 +61,23 @@ Directs). Alle Arithmetik nutzt `BigDecimal` — nicht auf `double` umstellen.
     Startgebühr) des referenzierten Events.
   - `WinProbabilities`: Standard-Gewinnwahrscheinlichkeit plus optionale
     Wahrscheinlichkeiten pro Preis-Event (`EventId`); fehlt eine, gilt der Standard.
+  - Port `EventRepository` (`save`, `findById`, `findAll`) arbeitet mit
+    `StoredEvent(EventId, MagicEvent)`, da `MagicEvent` selbst keine ID trägt.
+  - Wertgleichheit: `MagicEvent` verwirft Siegzahlen mit leerer Preismenge,
+    `CashAmount.equals` vergleicht Beträge per `compareTo` (Skala egal, z. B.
+    `1500` = `1500.0000` aus der DB).
 - **`com.stats.magicarena.domain.money`** — `Currency`, `CashAmount` (Arithmetik
   nur in gleicher Währung, explizite Umrechnung über `convertTo`), Port
   `ExchangeRateProvider` (`Optional<BigDecimal> rateFor(from, to)`); fehlt ein
   Kurs, wirft die Umrechnung `ExchangeRateNotFoundException`.
+- **`com.stats.magicarena.infrastructure.persistence`** — alles package-private,
+  nach außen sichtbar sind nur die Domain-Ports. `JpaEventRepository` und
+  `DatabaseExchangeRateProvider` implementieren die Ports. Entities mappen sich
+  selbst (`from(domain)` / `toDomain(...)`); `PrizeEntity` speichert für
+  Preis-Events nur `prizeEventId` (keine JPA-Assoziation), der Adapter lädt das
+  referenzierte Event rekursiv nach. `findAll` holt Events samt Preisen per
+  `@EntityGraph` in einer Abfrage. Integrationstests laufen gegen den Port mit
+  `flush()`/`clear()` des `EntityManager`, damit wirklich aus der DB gelesen wird.
 - **Datenbank** — Schema ausschließlich über Liquibase
   (`src/main/resources/db/changelog`, YAML; Check-Constraints als `sql`-Change,
   da Liquibase Core kein `addCheckConstraint` kennt). Hibernate nur mit

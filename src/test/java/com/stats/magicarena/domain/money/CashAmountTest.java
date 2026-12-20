@@ -46,6 +46,12 @@ class CashAmountTest {
     }
 
     @Test
+    void equalityIgnoresScale() {
+        assertThat(gems("1500.0000")).isEqualTo(gems("1500")).hasSameHashCodeAs(gems("1500"));
+        assertThat(gems("1500")).isNotEqualTo(gems("1501")).isNotEqualTo(dollar("1500"));
+    }
+
+    @Test
     void requiresAmountAndCurrency() {
         assertThatThrownBy(() -> new CashAmount(null, Currency.GEMS)).isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> new CashAmount(BigDecimal.ONE, null)).isInstanceOf(NullPointerException.class);
