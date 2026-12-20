@@ -5,8 +5,8 @@ Directs). Ausgelagert aus `TT-Siegwahrscheinlichkeit`.
 
 ## Build & Run
 
-    gradlew.bat test
-    gradlew.bat run
+    gradlew.bat build
+    gradlew.bat bootRun
 
 Benötigt ein JDK 21 (Gradle-Toolchain).
 
