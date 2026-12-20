@@ -8,10 +8,14 @@ import java.math.BigDecimal;
 
 public record MoneyDto(@NotNull BigDecimal amount, @NotNull Currency currency) {
 
+    private static final int ROUNDED_SCALE = 2;
+
     static MoneyDto from(CashAmount cashAmount) {
-        BigDecimal stripped = cashAmount.amount().stripTrailingZeros();
-        BigDecimal amount = stripped.scale() < 0 ? stripped.setScale(0) : stripped;
-        return new MoneyDto(amount, cashAmount.currency());
+        return new MoneyDto(Decimals.normalized(cashAmount.amount()), cashAmount.currency());
+    }
+
+    static MoneyDto rounded(CashAmount cashAmount) {
+        return new MoneyDto(Decimals.rounded(cashAmount.amount(), ROUNDED_SCALE), cashAmount.currency());
     }
 
     CashAmount toDomain() {

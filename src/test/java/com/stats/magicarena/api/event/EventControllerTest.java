@@ -2,6 +2,7 @@ package com.stats.magicarena.api.event;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -9,8 +10,6 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.ResultActions;
-import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import org.springframework.transaction.annotation.Transactional;
 
 import static org.hamcrest.Matchers.containsString;
@@ -56,12 +55,19 @@ class EventControllerTest {
     @Autowired
     private MockMvc mvc;
 
+    private EventApi api;
+
     @PersistenceContext
     private EntityManager entityManager;
 
+    @BeforeEach
+    void setUp() {
+        api = new EventApi(mvc);
+    }
+
     @Test
     void createsEvent() throws Exception {
-        postEvent(PREMIER_DRAFT)
+        api.postEvent(PREMIER_DRAFT)
                 .andExpect(status().isCreated())
                 .andExpect(header().string(HttpHeaders.LOCATION, matchesPattern(".*/api/events/\\d+")))
                 .andExpect(jsonPath("$.id").isNumber())
@@ -81,13 +87,13 @@ class EventControllerTest {
 
     @Test
     void createdEventCanBeReadAgain() throws Exception {
-        String location = create(PREMIER_DRAFT);
+        String location = api.create(PREMIER_DRAFT);
         entityManager.flush();
         entityManager.clear();
 
         mvc.perform(get(location))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(idOf(location)))
+                .andExpect(jsonPath("$.id").value(EventApi.idOf(location)))
                 .andExpect(jsonPath("$.name").value("Premier Draft"))
                 .andExpect(jsonPath("$.prizes.length()").value(3))
                 .andExpect(content().string(containsString("\"entryFee\":{\"amount\":1500,\"currency\":\"GEMS\"}")));
@@ -95,9 +101,9 @@ class EventControllerTest {
 
     @Test
     void createsEventWithPrizeEvent() throws Exception {
-        long day2 = idOf(create(DAY_2));
+        long day2 = EventApi.idOf(api.create(DAY_2));
 
-        postEvent("""
+        api.postEvent("""
                 {
                   "name": "Day 1",
                   "maxWins": 7,
@@ -116,8 +122,8 @@ class EventControllerTest {
 
     @Test
     void listsAllEvents() throws Exception {
-        create(PREMIER_DRAFT);
-        create(DAY_2);
+        api.create(PREMIER_DRAFT);
+        api.create(DAY_2);
 
         mvc.perform(get("/api/events"))
                 .andExpect(status().isOk())
@@ -135,9 +141,9 @@ class EventControllerTest {
 
     @Test
     void duplicateNameIsConflict() throws Exception {
-        create(PREMIER_DRAFT);
+        api.create(PREMIER_DRAFT);
 
-        postEvent(PREMIER_DRAFT)
+        api.postEvent(PREMIER_DRAFT)
                 .andExpect(status().isConflict())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.detail").value(containsString("Premier Draft")));
@@ -145,7 +151,7 @@ class EventControllerTest {
 
     @Test
     void unknownPrizeEventIsRejected() throws Exception {
-        postEvent("""
+        api.postEvent("""
                 {
                   "name": "Day 1", "maxWins": 7, "maxLosses": 2,
                   "entryFee": { "amount": 5000, "currency": "GEMS" },
@@ -159,7 +165,7 @@ class EventControllerTest {
 
     @Test
     void duplicatePrizesAreRejected() throws Exception {
-        postEvent("""
+        api.postEvent("""
                 {
                   "name": "Direct", "maxWins": 7, "maxLosses": 2,
                   "entryFee": { "amount": 6000, "currency": "GEMS" },
@@ -176,7 +182,7 @@ class EventControllerTest {
 
     @Test
     void domainRulesAreEnforced() throws Exception {
-        postEvent("""
+        api.postEvent("""
                 {
                   "name": "Direct", "maxWins": 7, "maxLosses": 2,
                   "entryFee": { "amount": 6000, "currency": "GEMS" },
@@ -190,7 +196,7 @@ class EventControllerTest {
 
     @Test
     void missingFieldsAreRejected() throws Exception {
-        postEvent("""
+        api.postEvent("""
                 { "maxWins": 7, "prizes": [ { "type": "CASH", "wins": 7, "currency": "GEMS" } ] }
                 """)
                 .andExpect(status().isBadRequest())
@@ -201,7 +207,7 @@ class EventControllerTest {
 
     @Test
     void malformedRequestsAreRejected() throws Exception {
-        postEvent("""
+        api.postEvent("""
                 { "name": "Direct", "maxWins": 7, "maxLosses": 2,
                   "entryFee": { "amount": 1, "currency": "GEMS" },
                   "prizes": [ { "type": "BOOSTER", "wins": 7 } ] }
@@ -209,25 +215,11 @@ class EventControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
 
-        postEvent("""
+        api.postEvent("""
                 { "name": "Direct", "maxWins": 7, "maxLosses": 2,
                   "entryFee": { "amount": 1, "currency": "YEN" }, "prizes": [] }
                 """)
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
-    }
-
-    private ResultActions postEvent(String json) throws Exception {
-        return mvc.perform(MockMvcRequestBuilders.post("/api/events")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(json));
-    }
-
-    private String create(String json) throws Exception {
-        return postEvent(json).andExpect(status().isCreated()).andReturn().getResponse().getHeader(HttpHeaders.LOCATION);
-    }
-
-    private static long idOf(String location) {
-        return Long.parseLong(location.substring(location.lastIndexOf('/') + 1));
     }
 }

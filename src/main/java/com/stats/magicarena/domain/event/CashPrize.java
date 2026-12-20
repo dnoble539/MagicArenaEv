@@ -5,6 +5,7 @@ import com.stats.magicarena.domain.money.Currency;
 import com.stats.magicarena.domain.money.ExchangeRateProvider;
 
 import java.util.Objects;
+import java.util.Set;
 
 public record CashPrize(CashAmount amount) implements Prize {
 
@@ -18,5 +19,10 @@ public record CashPrize(CashAmount amount) implements Prize {
     @Override
     public CashAmount valueIn(Currency currency, WinProbabilities probabilities, ExchangeRateProvider rates) {
         return amount.convertTo(currency, rates);
+    }
+
+    @Override
+    public Set<EventId> prizeEventIds() {
+        return Set.of();
     }
 }

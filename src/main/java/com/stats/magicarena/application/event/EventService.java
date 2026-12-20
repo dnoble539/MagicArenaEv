@@ -3,12 +3,15 @@ package com.stats.magicarena.application.event;
 import com.stats.magicarena.domain.event.CashPrize;
 import com.stats.magicarena.domain.event.DuplicateEventNameException;
 import com.stats.magicarena.domain.event.EventEntryPrize;
+import com.stats.magicarena.domain.event.EventEvaluation;
 import com.stats.magicarena.domain.event.EventId;
 import com.stats.magicarena.domain.event.EventRepository;
 import com.stats.magicarena.domain.event.InvalidEventException;
 import com.stats.magicarena.domain.event.MagicEvent;
 import com.stats.magicarena.domain.event.Prize;
 import com.stats.magicarena.domain.event.StoredEvent;
+import com.stats.magicarena.domain.event.WinProbabilities;
+import com.stats.magicarena.domain.money.ExchangeRateProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,9 +26,11 @@ import java.util.Set;
 public class EventService {
 
     private final EventRepository events;
+    private final ExchangeRateProvider rates;
 
-    public EventService(EventRepository events) {
+    public EventService(EventRepository events, ExchangeRateProvider rates) {
         this.events = events;
+        this.rates = rates;
     }
 
     public StoredEvent create(CreateEventCommand command) {
@@ -44,6 +49,11 @@ public class EventService {
     @Transactional(readOnly = true)
     public List<StoredEvent> findAll() {
         return events.findAll();
+    }
+
+    @Transactional(readOnly = true)
+    public EventEvaluation evaluate(EventId id, WinProbabilities probabilities) {
+        return findById(id).event().evaluate(probabilities, rates);
     }
 
     private Map<Integer, Set<Prize>> prizesByWins(List<PrizeCommand> prizes) {

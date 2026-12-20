@@ -61,6 +61,11 @@ Directs). Alle Arithmetik nutzt `BigDecimal` — nicht auf `double` umstellen.
     Startgebühr) des referenzierten Events.
   - `WinProbabilities`: Standard-Gewinnwahrscheinlichkeit plus optionale
     Wahrscheinlichkeiten pro Preis-Event (`EventId`); fehlt eine, gilt der Standard.
+    `evaluate` lehnt Wahrscheinlichkeiten für IDs ab, die nicht unter
+    `prizeEventIds()` (rekursiv, inkl. verschachtelter Preis-Events) fallen
+    (`UnknownPrizeEventException`).
+  - Die Domain rechnet exakt (MathLib nutzt keinen `MathContext`); gerundet wird
+    erst in der API.
   - Port `EventRepository` (`save`, `findById`, `findAll`, `existsByName`)
     arbeitet mit `StoredEvent(EventId, MagicEvent)`, da `MagicEvent` selbst keine
     ID trägt.
@@ -92,16 +97,23 @@ Directs). Alle Arithmetik nutzt `BigDecimal` — nicht auf `double` umstellen.
   Domain: löst `EventId`-Referenzen auf Preis-Events über das Repository auf,
   lehnt doppelte Preise je Siegzahl ab (die Domain nutzt `Set<Prize>`, Duplikate
   gingen sonst still verloren) und prüft Namenseindeutigkeit vorab.
-  Exception: `EventNotFoundException`.
-- **`com.stats.magicarena.api`** — `event.EventController` mit Request-/Response-
-  Records, die selbst mappen (`toCommand()` / `from(...)`). `PrizeDto` ist sealed
+  `evaluate(EventId, WinProbabilities)` bewertet ein gespeichertes Event mit dem
+  `ExchangeRateProvider`. Exception: `EventNotFoundException`.
+- **`com.stats.magicarena.api`** — `event.EventController` und
+  `event.EventCalculationController` mit Request-/Response-Records, die selbst
+  mappen (`toCommand()` / `toDomain()` / `from(...)`). `PrizeDto` ist sealed
   und per Jackson-`type` polymorph (`CASH`, `EVENT_ENTRY`). Bean Validation in
-  DTOs nur für Pflichtfelder; fachliche Regeln (z. B. `wins <= maxWins`) prüft
-  allein die Domain (`InvalidEventException`). `MoneyDto.from` normalisiert die
-  Skala (`1500.0000` → `1500`). `ApiExceptionHandler` liefert `ProblemDetail`:
-  400 (Bean Validation mit `errors`-Liste, unlesbares JSON,
-  `InvalidEventException`), 404 (`EventNotFoundException`), 409
-  (`DuplicateEventNameException`).
+  DTOs nur für Pflichtfelder und den Wertebereich von Wahrscheinlichkeiten
+  (0..1, Typ-Invariante; MathLibs `Probability` prüft nur > 1, ohne Meldung);
+  fachliche Regeln (z. B. `wins <= maxWins`) prüft allein die Domain.
+  `Decimals` formatiert Zahlen: gespeicherte Werte nur normalisiert
+  (`1500.0000` → `1500`), Berechnungsergebnisse kaufmännisch gerundet
+  (Beträge 2, Wahrscheinlichkeiten 6 Nachkommastellen). `ApiExceptionHandler`
+  liefert `ProblemDetail`: 400 (Bean Validation mit `errors`-Liste, unlesbares
+  JSON, `InvalidEventException`, `UnknownPrizeEventException`), 404
+  (`EventNotFoundException`), 409 (`DuplicateEventNameException`), 422
+  (`ExchangeRateNotFoundException`). Test-Hilfsklasse `EventApi` kapselt die
+  MockMvc-Aufrufe der Controller-Tests.
 - **Datenbank** — Schema ausschließlich über Liquibase
   (`src/main/resources/db/changelog`, YAML; Check-Constraints als `sql`-Change,
   da Liquibase Core kein `addCheckConstraint` kennt). Hibernate nur mit
@@ -182,10 +194,15 @@ Regeln:
   Gewinnwahrscheinlichkeit. Er liefert die Wahrscheinlichkeitsverteilung der
   Siegzahlen und den Erwartungswert (Nettogewinn). Verschachtelte Preis-Events
   werden standardmäßig mit der angefragten Wahrscheinlichkeit bewertet. Pro
-  Preis-Event lässt sich optional eine eigene Wahrscheinlichkeit übergeben.
-  Vorschlag dafür: `POST /api/events/{id}/calculations` mit dem Body
-  `{ "winProbability": 0.57, "prizeEventWinProbabilities": { "<eventId>": 0.5 } }`.
-- Wahrscheinlichkeiten werden validiert (0..1), Fehler kommen als `ProblemDetail`.
+  Preis-Event lässt sich optional eine eigene Wahrscheinlichkeit übergeben:
+  `POST /api/events/{id}/calculations` mit dem Body
+  `{ "winProbability": 0.57, "prizeEventWinProbabilities": { "<eventId>": 0.5 } }`
+  (Map optional). Antwort 200 mit `eventId`, `winProbability`,
+  `winCountProbabilities` (`[{wins, probability}]`), `expectedPrizeValue`,
+  `entryFee`, `expectedNetWinnings` in der Währung der Startgebühr.
+- Wahrscheinlichkeiten werden validiert (0..1), IDs in
+  `prizeEventWinProbabilities` müssen Preis-Events des Events sein (sonst 400),
+  ein fehlender Wechselkurs ergibt 422. Fehler kommen als `ProblemDetail`.
 
 ### Qualitätsanforderungen
 

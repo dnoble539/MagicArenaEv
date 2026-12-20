@@ -3,6 +3,8 @@ package com.stats.magicarena.api;
 import com.stats.magicarena.application.event.EventNotFoundException;
 import com.stats.magicarena.domain.event.DuplicateEventNameException;
 import com.stats.magicarena.domain.event.InvalidEventException;
+import com.stats.magicarena.domain.event.UnknownPrizeEventException;
+import com.stats.magicarena.domain.money.ExchangeRateNotFoundException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -27,9 +29,14 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
     }
 
-    @ExceptionHandler(InvalidEventException.class)
-    ProblemDetail handleInvalidEvent(InvalidEventException exception) {
+    @ExceptionHandler({InvalidEventException.class, UnknownPrizeEventException.class})
+    ProblemDetail handleInvalidInput(IllegalArgumentException exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
+    }
+
+    @ExceptionHandler(ExchangeRateNotFoundException.class)
+    ProblemDetail handleExchangeRateNotFound(ExchangeRateNotFoundException exception) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, exception.getMessage());
     }
 
     @Override

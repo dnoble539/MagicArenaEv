@@ -5,6 +5,7 @@ import com.stats.magicarena.domain.money.ExchangeRateProvider;
 import math.Probability;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -41,11 +42,29 @@ public record MagicEvent(String name, int maxWins, int maxLosses, CashAmount ent
     }
 
     public EventEvaluation evaluate(WinProbabilities probabilities, ExchangeRateProvider rates) {
+        rejectUnknownPrizeEvents(probabilities);
         Probability ownProbability = probabilities.defaultProbability();
         return new EventEvaluation(
                 winCountProbabilities(ownProbability),
                 expectedPrizeValue(ownProbability, probabilities, rates),
                 entryFee);
+    }
+
+    public Set<EventId> prizeEventIds() {
+        return prizes.values().stream()
+                .flatMap(Set::stream)
+                .flatMap(prize -> prize.prizeEventIds().stream())
+                .collect(Collectors.toUnmodifiableSet());
+    }
+
+    private void rejectUnknownPrizeEvents(WinProbabilities probabilities) {
+        Set<EventId> known = prizeEventIds();
+        List<EventId> unknown = probabilities.prizeEventProbabilities().keySet().stream()
+                .filter(id -> !known.contains(id))
+                .toList();
+        if (!unknown.isEmpty()) {
+            throw new UnknownPrizeEventException(unknown);
+        }
     }
 
     CashAmount expectedPrizeValue(Probability ownProbability, WinProbabilities probabilities, ExchangeRateProvider rates) {

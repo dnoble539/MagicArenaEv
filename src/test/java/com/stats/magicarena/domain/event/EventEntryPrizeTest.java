@@ -50,6 +50,26 @@ class EventEntryPrizeTest {
     }
 
     @Test
+    void prizeEventIdsContainNestedPrizeEvents() {
+        EventId day3Id = new EventId(3L);
+        MagicEvent day3 = new MagicEvent("Day 3", 1, 1, gems(0), Map.of(1, Set.of(new CashPrize(gems(1)))));
+        MagicEvent day2 = new MagicEvent("Day 2", 1, 1, gems(0), Map.of(1, Set.of(new EventEntryPrize(day3Id, day3))));
+        MagicEvent day1 = new MagicEvent("Day 1", 1, 1, gems(0), Map.of(1, Set.of(new EventEntryPrize(DAY_2_ID, day2))));
+
+        assertThat(day1.prizeEventIds()).containsExactlyInAnyOrder(DAY_2_ID, day3Id);
+        assertThat(day3.prizeEventIds()).isEmpty();
+    }
+
+    @Test
+    void probabilitiesForUnknownPrizeEventsAreRejected() {
+        WinProbabilities probabilities = new WinProbabilities(probability("0.5"), Map.of(new EventId(99L), probability("0.8")));
+
+        assertThatThrownBy(() -> DAY_1.evaluate(probabilities, DOLLAR_TO_GEMS))
+                .isInstanceOf(UnknownPrizeEventException.class)
+                .hasMessageContaining("99");
+    }
+
+    @Test
     void requiresReferencedEvent() {
         assertThatThrownBy(() -> new EventEntryPrize(null, DAY_2)).isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> new EventEntryPrize(DAY_2_ID, null)).isInstanceOf(NullPointerException.class);
