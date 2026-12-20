@@ -42,10 +42,6 @@ jacocoTestReport {
 }
 
 jacocoTestCoverageVerification {
-    // TODO Schritt 2: Altcode wird in com.stats.magicarena migriert, danach Ausnahme entfernen
-    classDirectories.setFrom(files(classDirectories.files.collect {
-        fileTree(dir: it, exclude: ['magic/**', 'finance/**', 'Application.class'])
-    }))
     violationRules {
         rule {
             limit {

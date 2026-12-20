@@ -8,7 +8,7 @@ Windows: use `gradlew.bat`. Bash/git-bash: use `./gradlew`.
 
 - Build (inkl. Tests, ArchUnit, JaCoCo-Coverage-Check >= 80 %): `gradlew.bat build`
 - Run all tests: `gradlew.bat test`
-- Run a single test method: `gradlew.bat test --tests "magic.MagicEventTest.calculateLikeliHoodPerWinForGivenGameWinPercentage"`
+- Run a single test method: `gradlew.bat test --tests "com.stats.magicarena.domain.event.MagicEventTest.evaluatePremierDraft"`
 - Run the app: `gradlew.bat bootRun` (main class `com.stats.magicarena.MagicArenaApplication`)
 
 Requires a JDK 21 (Gradle toolchain, auto-detected from `~/.jdks/` etc.). The Gradle daemon
@@ -33,42 +33,33 @@ the version string in the `implementation` line to the new git tag from the
 `math.StochasticFunctions.probabilityForMHitsInNTries` are the entry points used
 here. Do not vendor a copy of that code back into this repo.
 
-## Architecture
+## Architecture (aktueller Stand)
 
-Expected-value calculator for Magic: The Gathering Arena events (drafts / arena
-directs). All arithmetic uses `BigDecimal`/`MathContext.DECIMAL32` — don't switch
-to `double`.
+Erwartungswert-Rechner für Magic: The Gathering Arena Events (Drafts / Arena
+Directs). Alle Arithmetik nutzt `BigDecimal` — nicht auf `double` umstellen.
 
-- **`magic`**
-  - `MagicEvent` is the base class: given `maxWins`/`maxLosses` and a per-win-count
-    `priceStructure` (`Map<Integer, Set<EventPrice>>`), it derives the full
-    win-count probability distribution
-    (`calculateLikeliHoodPerWinForGivenGameWinPercentage`) and the expected net
-    winnings (`calculateWinningForGivenPercentage`) for a given per-game win
-    probability.
-  - Concrete events (`PremierDraft`, `PioneerEvent`, `MH3ArenaDirect`,
-    `NeonDynestyArenaDirect`, `SecretsOfStrixhavenArenaDirect`,
-    `LimitedChampionShip`) are `MagicEvent` subclasses that just hardcode entry
-    cost and the prize table for that event.
-  - `EventPrice` is the abstraction for a prize slot: `CashPrice` wraps a flat
-    `CashAmount`; `PriceEvent` (itself a `MagicEvent`) lets a prize be "entry into
-    another event," recursively valuing it via
-    `calculateWinningForGivenPercentage` at an assumed win rate — this is how
-    `LimitedChampionShip`'s day-2 payout is modeled via `LimitedChampionShipDay2`.
-  - `Application.main` runs a `LimitedChampionShip` EV calculation.
-
-- **`finance`** — small currency support used only by `magic`. `Currency` is a
-  fixed enum (DOLLAR, GEMS, GOLD, EURO); `ExchangeRateTable` is a static
-  hardcoded lookup of rate pairs; `CashAmount` is a `record` (amount + currency)
-  with a currency-converting `minus`.
-
-`Application.java` lives in the default (unnamed) package at
-`src/main/java/Application.java`, unlike the namespaced `magic`/`finance` code.
+- **`com.stats.magicarena.domain.event`**
+  - `MagicEvent` (record): `name`, `maxWins`, `maxLosses`, `entryFee` und
+    `prizes` (`Map<Integer, Set<Prize>>`, fehlende Siegzahl = kein Preis).
+    `winCountProbabilities(Probability)` liefert die Verteilung der Siegzahlen,
+    `evaluate(WinProbabilities, ExchangeRateProvider)` die `EventEvaluation`
+    (Verteilung, erwarteter Preiswert, Startgebühr, erwarteter Nettogewinn) in
+    der Währung der Startgebühr.
+  - `Prize` ist sealed: `CashPrize` (fester Betrag) und `EventEntryPrize`
+    (Teilnahme an einem anderen Event, per `EventId` referenziert). Ein
+    `EventEntryPrize` ist so viel wert wie der erwartete Preiswert (ohne
+    Startgebühr) des referenzierten Events.
+  - `WinProbabilities`: Standard-Gewinnwahrscheinlichkeit plus optionale
+    Wahrscheinlichkeiten pro Preis-Event (`EventId`); fehlt eine, gilt der Standard.
+- **`com.stats.magicarena.domain.money`** — `Currency`, `CashAmount` (Arithmetik
+  nur in gleicher Währung, explizite Umrechnung über `convertTo`), Port
+  `ExchangeRateProvider` (`Optional<BigDecimal> rateFor(from, to)`); fehlt ein
+  Kurs, wirft die Umrechnung `ExchangeRateNotFoundException`.
 
 ## Migration zu Spring Boot (Zielbild, im Interview festgelegt)
 
-Der Abschnitt „Architecture“ oben beschreibt den Ist-Zustand. Neuer Code folgt
-dem hier beschriebenen Zielbild; die Migration erfolgt schrittweise (siehe Plan).
+Neuer Code folgt dem hier beschriebenen Zielbild; die Migration erfolgt
+schrittweise (siehe Plan).
 
 ### Technologien
 

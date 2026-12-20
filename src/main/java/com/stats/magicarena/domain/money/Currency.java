@@ -1,4 +1,4 @@
-package finance;
+package com.stats.magicarena.domain.money;
 
 public enum Currency {
     DOLLAR,
