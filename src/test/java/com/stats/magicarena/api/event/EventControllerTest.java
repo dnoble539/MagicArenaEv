@@ -30,7 +30,7 @@ class EventControllerTest {
 
     private static final String PREMIER_DRAFT = """
             {
-              "name": "Premier Draft",
+              "name": "Test Draft",
               "maxWins": 7,
               "maxLosses": 3,
               "entryFee": { "amount": 1500, "currency": "GEMS" },
@@ -71,7 +71,7 @@ class EventControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(header().string(HttpHeaders.LOCATION, matchesPattern(".*/api/events/\\d+")))
                 .andExpect(jsonPath("$.id").isNumber())
-                .andExpect(jsonPath("$.name").value("Premier Draft"))
+                .andExpect(jsonPath("$.name").value("Test Draft"))
                 .andExpect(jsonPath("$.maxWins").value(7))
                 .andExpect(jsonPath("$.maxLosses").value(3))
                 .andExpect(jsonPath("$.entryFee.amount").value(1500))
@@ -94,7 +94,7 @@ class EventControllerTest {
         mvc.perform(get(location))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(EventApi.idOf(location)))
-                .andExpect(jsonPath("$.name").value("Premier Draft"))
+                .andExpect(jsonPath("$.name").value("Test Draft"))
                 .andExpect(jsonPath("$.prizes.length()").value(3))
                 .andExpect(content().string(containsString("\"entryFee\":{\"amount\":1500,\"currency\":\"GEMS\"}")));
     }
@@ -127,7 +127,7 @@ class EventControllerTest {
 
         mvc.perform(get("/api/events"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[*].name").value(hasItems("Premier Draft", "Day 2")));
+                .andExpect(jsonPath("$[*].name").value(hasItems("Test Draft", "Day 2")));
     }
 
     @Test
@@ -146,7 +146,7 @@ class EventControllerTest {
         api.postEvent(PREMIER_DRAFT)
                 .andExpect(status().isConflict())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-                .andExpect(jsonPath("$.detail").value(containsString("Premier Draft")));
+                .andExpect(jsonPath("$.detail").value(containsString("Test Draft")));
     }
 
     @Test

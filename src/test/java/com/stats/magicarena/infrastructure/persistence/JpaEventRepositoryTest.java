@@ -36,7 +36,7 @@ class JpaEventRepositoryTest {
 
     @Test
     void savedEventCanBeLoadedAgain() {
-        MagicEvent premierDraft = new MagicEvent("Premier Draft", 7, 3, gems(1500), Map.of(
+        MagicEvent premierDraft = new MagicEvent("Test Draft", 7, 3, gems(1500), Map.of(
                 0, Set.of(new CashPrize(gems(50))),
                 7, Set.of(new CashPrize(gems(2200)), new CashPrize(new CashAmount(new BigDecimal("12.5"), Currency.DOLLAR)))));
 

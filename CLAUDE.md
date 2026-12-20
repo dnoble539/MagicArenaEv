@@ -114,18 +114,31 @@ Directs). Alle Arithmetik nutzt `BigDecimal` — nicht auf `double` umstellen.
   (`EventNotFoundException`), 409 (`DuplicateEventNameException`), 422
   (`ExchangeRateNotFoundException`). Test-Hilfsklasse `EventApi` kapselt die
   MockMvc-Aufrufe der Controller-Tests.
+  OpenAPI per springdoc (`/v3/api-docs`, `/swagger-ui.html`):
+  `ApiDocumentationConfiguration` setzt die API-Info, Controller tragen
+  `@Operation` und `@ApiResponse` für alle Fehlercodes (`ApiDocumentationTest`
+  prüft das).
 - **Datenbank** — Schema ausschließlich über Liquibase
-  (`src/main/resources/db/changelog`, YAML; Check-Constraints als `sql`-Change,
-  da Liquibase Core kein `addCheckConstraint` kennt). Hibernate nur mit
-  `ddl-auto: validate`. Tabellen: `magic_event` (Name eindeutig), `prize`
+  (`src/main/resources/db/changelog`; Schema als YAML, Check-Constraints als
+  `sql`-Change, da Liquibase Core kein `addCheckConstraint` kennt). Hibernate nur
+  mit `ddl-auto: validate`. Tabellen: `magic_event` (Name eindeutig), `prize`
   (`type` = `CASH` mit `amount`/`currency` oder `EVENT_ENTRY` mit
   `prize_event_id`, per Check-Constraint erzwungen), `exchange_rate`
   (PK `from_currency`+`to_currency`, `rate > 0`).
+- **Startdaten** — `002-seed-data.sql` (formatted SQL, ein Changeset pro Event,
+  Referenzen per `SELECT id ... WHERE name = ...`). Sie laufen auch in den Tests:
+  Test-Events dürfen daher nicht „Premier Draft“ usw. heißen, und Tests mit
+  Wechselkursen nutzen Paare mit `GOLD`. `SeedDataTest` prüft, dass die
+  Startdaten dieselben Ergebnisse liefern wie die früheren Event-Klassen
+  (Referenzwerte aus dem Code von `f587b20` bei p = 0,57).
+- **Fachliche Doku** — `src/main/java/com/stats/magicarena/domain/event/README.md`
+  (Formeln der Verteilung, Erwartungswert, Preis-Events, Genauigkeit). Bei
+  Änderungen an der Berechnung mitpflegen.
 
 ## Migration zu Spring Boot (Zielbild, im Interview festgelegt)
 
-Neuer Code folgt dem hier beschriebenen Zielbild; die Migration erfolgt
-schrittweise (siehe Plan).
+Die Entscheidungen aus dem Interview. Die Migration (Plan unten) ist
+abgeschlossen; neuer Code folgt weiterhin diesem Zielbild.
 
 ### Technologien
 
@@ -180,8 +193,9 @@ Regeln:
   Liquibase mit den bisherigen Werten befüllt wird. Es gibt vorerst keinen
   Endpunkt für Wechselkurse.
 - **Startdaten (Liquibase):** PremierDraft, LimitedChampionShip + Day2,
-  SecretsOfStrixhavenArenaDirect, PioneerEvent. Die übrigen fest kodierten
-  Event-Klassen (MH3ArenaDirect, NeonDynestyArenaDirect) entfallen.
+  SecretsOfStrixhavenArenaDirect (7 Siege: 320 EURO, Stand `f587b20`),
+  PioneerEvent. Die übrigen fest kodierten Event-Klassen (MH3ArenaDirect,
+  NeonDynestyArenaDirect) entfallen.
 
 ### REST-API
 
@@ -220,7 +234,7 @@ Regeln:
 
 - Die Arbeit läuft auf dem Feature-Branch `feature/spring-boot`, mit einem
   Commit pro Planschritt nach Rücksprache.
-- Migrationsplan:
+- Migrationsplan (alle Schritte erledigt):
   1. Spring-Boot-Grundgerüst (Plugin, Starter, `@SpringBootApplication`,
      JaCoCo, ArchUnit-Setup). Die bestehenden Tests bleiben grün.
   2. Package-Umbau auf `com.stats.magicarena.{domain,application,infrastructure,api}`,

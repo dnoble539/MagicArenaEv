@@ -26,7 +26,7 @@ class EventCalculationControllerTest {
 
     private static final String PREMIER_DRAFT = """
             {
-              "name": "Premier Draft", "maxWins": 7, "maxLosses": 3,
+              "name": "Test Draft", "maxWins": 7, "maxLosses": 3,
               "entryFee": { "amount": 1500, "currency": "GEMS" },
               "prizes": [
                 { "type": "CASH", "wins": 0, "amount": 50, "currency": "GEMS" },

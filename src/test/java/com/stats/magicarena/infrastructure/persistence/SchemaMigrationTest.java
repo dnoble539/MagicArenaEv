@@ -28,22 +28,23 @@ class SchemaMigrationTest {
         jdbc.sql("insert into prize (event_id, wins, type, prize_event_id) values (?, 7, 'EVENT_ENTRY', ?)")
                 .params(day1, day2).update();
 
-        assertThat(jdbc.sql("select count(*) from prize").query(Long.class).single()).isEqualTo(2L);
+        assertThat(jdbc.sql("select count(*) from prize where event_id in (?, ?)").params(day1, day2).query(Long.class).single())
+                .isEqualTo(2L);
     }
 
     @Test
     void storesExchangeRates() {
-        jdbc.sql("insert into exchange_rate (from_currency, to_currency, rate) values ('DOLLAR', 'GEMS', 165)").update();
+        jdbc.sql("insert into exchange_rate (from_currency, to_currency, rate) values ('GOLD', 'DOLLAR', 165)").update();
 
-        assertThat(jdbc.sql("select rate from exchange_rate where from_currency = 'DOLLAR' and to_currency = 'GEMS'")
+        assertThat(jdbc.sql("select rate from exchange_rate where from_currency = 'GOLD' and to_currency = 'DOLLAR'")
                 .query(BigDecimal.class).single()).isEqualByComparingTo("165");
     }
 
     @Test
     void rejectsInvalidEvents() {
-        insertEvent("Premier Draft", 1500);
+        insertEvent("Test Draft", 1500);
 
-        assertViolation("insert into magic_event (name, max_wins, max_losses, entry_fee_amount, entry_fee_currency) values ('Premier Draft', 7, 3, 1500, 'GEMS')");
+        assertViolation("insert into magic_event (name, max_wins, max_losses, entry_fee_amount, entry_fee_currency) values ('Test Draft', 7, 3, 1500, 'GEMS')");
         assertViolation("insert into magic_event (name, max_wins, max_losses, entry_fee_amount, entry_fee_currency) values ('A', 0, 3, 1500, 'GEMS')");
         assertViolation("insert into magic_event (name, max_wins, max_losses, entry_fee_amount, entry_fee_currency) values ('B', 7, 0, 1500, 'GEMS')");
         assertViolation("insert into magic_event (name, max_wins, max_losses, entry_fee_amount, entry_fee_currency) values ('C', 7, 3, -1, 'GEMS')");
@@ -52,7 +53,7 @@ class SchemaMigrationTest {
 
     @Test
     void rejectsInconsistentPrizes() {
-        long event = insertEvent("Premier Draft", 1500);
+        long event = insertEvent("Test Draft", 1500);
 
         assertViolation("insert into prize (event_id, wins, type) values (" + event + ", 1, 'CASH')");
         assertViolation("insert into prize (event_id, wins, type, amount, currency) values (" + event + ", 1, 'CASH', -1, 'GEMS')");
@@ -66,10 +67,10 @@ class SchemaMigrationTest {
 
     @Test
     void rejectsInvalidExchangeRates() {
-        jdbc.sql("insert into exchange_rate (from_currency, to_currency, rate) values ('DOLLAR', 'GEMS', 165)").update();
+        jdbc.sql("insert into exchange_rate (from_currency, to_currency, rate) values ('GOLD', 'DOLLAR', 165)").update();
 
-        assertViolation("insert into exchange_rate (from_currency, to_currency, rate) values ('DOLLAR', 'GEMS', 170)");
-        assertViolation("insert into exchange_rate (from_currency, to_currency, rate) values ('EURO', 'GEMS', 0)");
+        assertViolation("insert into exchange_rate (from_currency, to_currency, rate) values ('GOLD', 'DOLLAR', 170)");
+        assertViolation("insert into exchange_rate (from_currency, to_currency, rate) values ('GOLD', 'EURO', 0)");
     }
 
     private long insertEvent(String name, long entryFee) {
