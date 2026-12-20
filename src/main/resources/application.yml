@@ -1,0 +1,13 @@
+spring:
+  application:
+    name: magic-arena-ev
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/magicarena}
+    username: ${DB_USERNAME:magicarena}
+    password: ${DB_PASSWORD:magicarena}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml

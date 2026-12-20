@@ -9,7 +9,17 @@ Windows: use `gradlew.bat`. Bash/git-bash: use `./gradlew`.
 - Build (inkl. Tests, ArchUnit, JaCoCo-Coverage-Check >= 80 %): `gradlew.bat build`
 - Run all tests: `gradlew.bat test`
 - Run a single test method: `gradlew.bat test --tests "com.stats.magicarena.domain.event.MagicEventTest.evaluatePremierDraft"`
-- Run the app: `gradlew.bat bootRun` (main class `com.stats.magicarena.MagicArenaApplication`)
+- Run the app: `gradlew.bat bootRun` (main class `com.stats.magicarena.MagicArenaApplication`).
+  Needs PostgreSQL: `docker compose up -d` (DB/User/Passwort `magicarena`,
+  überschreibbar per `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`).
+
+Tests laufen mit dem Profil `test` (in `build.gradle` gesetzt) gegen H2 im
+PostgreSQL-Modus mit `DATABASE_TO_LOWER` (`src/test/resources/application-test.yml`).
+Jeder Spring-Kontext bekommt per `${random.uuid}` eine eigene In-Memory-DB:
+Liquibase sucht in H2 seine `DATABASECHANGELOG`-Tabelle grossgeschrieben und
+würde sie mit `DATABASE_TO_LOWER` beim zweiten Start auf derselben DB nicht
+finden (betrifft nur H2, nicht PostgreSQL). Bezeichner nie in Anführungszeichen
+schreiben, sonst weichen H2 und PostgreSQL voneinander ab.
 
 Requires a JDK 21 (Gradle toolchain, auto-detected from `~/.jdks/` etc.). The Gradle daemon
 itself also runs on JDK 21 via `gradle/gradle-daemon-jvm.properties`, so a
@@ -55,6 +65,13 @@ Directs). Alle Arithmetik nutzt `BigDecimal` — nicht auf `double` umstellen.
   nur in gleicher Währung, explizite Umrechnung über `convertTo`), Port
   `ExchangeRateProvider` (`Optional<BigDecimal> rateFor(from, to)`); fehlt ein
   Kurs, wirft die Umrechnung `ExchangeRateNotFoundException`.
+- **Datenbank** — Schema ausschließlich über Liquibase
+  (`src/main/resources/db/changelog`, YAML; Check-Constraints als `sql`-Change,
+  da Liquibase Core kein `addCheckConstraint` kennt). Hibernate nur mit
+  `ddl-auto: validate`. Tabellen: `magic_event` (Name eindeutig), `prize`
+  (`type` = `CASH` mit `amount`/`currency` oder `EVENT_ENTRY` mit
+  `prize_event_id`, per Check-Constraint erzwungen), `exchange_rate`
+  (PK `from_currency`+`to_currency`, `rate > 0`).
 
 ## Migration zu Spring Boot (Zielbild, im Interview festgelegt)
 

@@ -5,8 +5,12 @@ Directs). Ausgelagert aus `TT-Siegwahrscheinlichkeit`.
 
 ## Build & Run
 
+    docker compose up -d
     gradlew.bat build
     gradlew.bat bootRun
+
+`bootRun` braucht die PostgreSQL-Datenbank aus `docker-compose.yml`; die Tests
+laufen ohne Docker gegen H2.
 
 Benötigt ein JDK 21 (Gradle-Toolchain).
 
