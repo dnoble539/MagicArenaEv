@@ -16,21 +16,21 @@ import java.util.Optional;
 
 @Repository
 @Transactional(readOnly = true)
-class JpaEventRepository implements EventRepository {
+class EventRepositoryAdapter implements EventRepository {
 
     private static final String UNIQUE_NAME_CONSTRAINT = "uq_magic_event_name";
 
-    private final MagicEventJpaRepository events;
+    private final MagicEventJpaRepository jpaRepository;
 
-    JpaEventRepository(MagicEventJpaRepository events) {
-        this.events = events;
+    EventRepositoryAdapter(MagicEventJpaRepository jpaRepository) {
+        this.jpaRepository = jpaRepository;
     }
 
     @Override
     @Transactional
     public StoredEvent save(MagicEvent event) {
         try {
-            MagicEventEntity saved = events.saveAndFlush(MagicEventEntity.from(event));
+            MagicEventEntity saved = jpaRepository.saveAndFlush(MagicEventEntity.from(event));
             return new StoredEvent(new EventId(saved.id()), event);
         } catch (DataIntegrityViolationException exception) {
             if (violates(exception, UNIQUE_NAME_CONSTRAINT)) {
@@ -42,17 +42,17 @@ class JpaEventRepository implements EventRepository {
 
     @Override
     public Optional<StoredEvent> findById(EventId id) {
-        return events.findById(id.value()).map(this::toStoredEvent);
+        return jpaRepository.findById(id.value()).map(this::toStoredEvent);
     }
 
     @Override
     public List<StoredEvent> findAll() {
-        return events.findAllByOrderByIdAsc().stream().map(this::toStoredEvent).toList();
+        return jpaRepository.findAllByOrderByIdAsc().stream().map(this::toStoredEvent).toList();
     }
 
     @Override
     public boolean existsByName(String name) {
-        return events.existsByName(name);
+        return jpaRepository.existsByName(name);
     }
 
     private StoredEvent toStoredEvent(MagicEventEntity entity) {
@@ -60,7 +60,7 @@ class JpaEventRepository implements EventRepository {
     }
 
     private MagicEvent loadPrizeEvent(long id) {
-        return events.findById(id)
+        return jpaRepository.findById(id)
                 .orElseThrow(() -> new IllegalStateException("Referenced prize event " + id + " does not exist"))
                 .toDomain(this::loadPrizeEvent);
     }

@@ -10,14 +10,14 @@ import java.util.Optional;
 @Component
 class DatabaseExchangeRateProvider implements ExchangeRateProvider {
 
-    private final ExchangeRateJpaRepository rates;
+    private final ExchangeRateJpaRepository jpaRepository;
 
-    DatabaseExchangeRateProvider(ExchangeRateJpaRepository rates) {
-        this.rates = rates;
+    DatabaseExchangeRateProvider(ExchangeRateJpaRepository jpaRepository) {
+        this.jpaRepository = jpaRepository;
     }
 
     @Override
     public Optional<BigDecimal> rateFor(Currency from, Currency to) {
-        return rates.findById(new ExchangeRateId(from, to)).map(ExchangeRateEntity::rate);
+        return jpaRepository.findById(new ExchangeRateId(from, to)).map(ExchangeRateEntity::rate);
     }
 }

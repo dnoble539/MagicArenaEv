@@ -16,10 +16,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 class EventCalculationController {
 
-    private final EventService events;
+    private final EventService eventService;
 
-    EventCalculationController(EventService events) {
-        this.events = events;
+    EventCalculationController(EventService eventService) {
+        this.eventService = eventService;
     }
 
     @PostMapping("/api/events/{id}/calculations")
@@ -34,6 +34,6 @@ class EventCalculationController {
     CalculationResponse calculate(@PathVariable long id, @Valid @RequestBody CalculationRequest request) {
         EventId eventId = new EventId(id);
         WinProbabilities probabilities = request.toDomain();
-        return CalculationResponse.from(eventId, probabilities, events.evaluate(eventId, probabilities));
+        return CalculationResponse.from(eventId, probabilities, eventService.evaluate(eventId, probabilities));
     }
 }

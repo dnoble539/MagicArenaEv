@@ -24,10 +24,10 @@ import java.util.List;
 @RequestMapping("/api/events")
 class EventController {
 
-    private final EventService events;
+    private final EventService eventService;
 
-    EventController(EventService events) {
-        this.events = events;
+    EventController(EventService eventService) {
+        this.eventService = eventService;
     }
 
     @PostMapping
@@ -36,7 +36,7 @@ class EventController {
     @ApiResponse(responseCode = "400", description = "Invalid input, duplicate prize or unknown prize event")
     @ApiResponse(responseCode = "409", description = "Event name already exists")
     ResponseEntity<EventResponse> create(@Valid @RequestBody CreateEventRequest request) {
-        StoredEvent stored = events.create(request.toCommand());
+        StoredEvent stored = eventService.create(request.toCommand());
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}")
                 .buildAndExpand(stored.id().value())
@@ -47,7 +47,7 @@ class EventController {
     @GetMapping
     @Operation(summary = "List all events")
     List<EventResponse> findAll() {
-        return events.findAll().stream().map(EventResponse::from).toList();
+        return eventService.findAll().stream().map(EventResponse::from).toList();
     }
 
     @GetMapping("/{id}")
@@ -55,6 +55,6 @@ class EventController {
     @ApiResponse(responseCode = "200", description = "Event found")
     @ApiResponse(responseCode = "404", description = "Event not found")
     EventResponse findById(@PathVariable long id) {
-        return EventResponse.from(events.findById(new EventId(id)));
+        return EventResponse.from(eventService.findById(new EventId(id)));
     }
 }

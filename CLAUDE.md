@@ -81,7 +81,7 @@ Directs). Alle Arithmetik nutzt `BigDecimal` — nicht auf `double` umstellen.
   `ExchangeRateProvider` (`Optional<BigDecimal> rateFor(from, to)`); fehlt ein
   Kurs, wirft die Umrechnung `ExchangeRateNotFoundException`.
 - **`com.stats.magicarena.infrastructure.persistence`** — alles package-private,
-  nach außen sichtbar sind nur die Domain-Ports. `JpaEventRepository` und
+  nach außen sichtbar sind nur die Domain-Ports. `EventRepositoryAdapter` und
   `DatabaseExchangeRateProvider` implementieren die Ports. Entities mappen sich
   selbst (`from(domain)` / `toDomain(...)`); `PrizeEntity` speichert für
   Preis-Events nur `prizeEventId` (keine JPA-Assoziation), der Adapter lädt das
@@ -172,6 +172,10 @@ Regeln:
 - SOLID-Prinzipien einhalten, wo es möglich ist. Code-Duplikation gering halten.
 - Keine Kommentare, wenn sie nicht nötig sind. Komplizierte Fachlichkeit wird in
   README-Dateien erklärt.
+- Felder nach ihrem Typ benennen (`eventRepository`, `eventService`,
+  `exchangeRateProvider`), nicht nach dem Inhalt (`events`, `rates`). Klassen, die
+  ein Spring-Data-Repository hinter einem Domain-Port kapseln, nennen es
+  `jpaRepository`.
 
 ### Fachliches Modell
 

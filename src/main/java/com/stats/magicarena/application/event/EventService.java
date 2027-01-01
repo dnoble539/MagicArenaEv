@@ -25,35 +25,35 @@ import java.util.Set;
 @Transactional
 public class EventService {
 
-    private final EventRepository events;
-    private final ExchangeRateProvider rates;
+    private final EventRepository eventRepository;
+    private final ExchangeRateProvider exchangeRateProvider;
 
-    public EventService(EventRepository events, ExchangeRateProvider rates) {
-        this.events = events;
-        this.rates = rates;
+    public EventService(EventRepository eventRepository, ExchangeRateProvider exchangeRateProvider) {
+        this.eventRepository = eventRepository;
+        this.exchangeRateProvider = exchangeRateProvider;
     }
 
     public StoredEvent create(CreateEventCommand command) {
-        if (events.existsByName(command.name())) {
+        if (eventRepository.existsByName(command.name())) {
             throw new DuplicateEventNameException(command.name());
         }
-        return events.save(new MagicEvent(command.name(), command.maxWins(), command.maxLosses(), command.entryFee(),
+        return eventRepository.save(new MagicEvent(command.name(), command.maxWins(), command.maxLosses(), command.entryFee(),
                 prizesByWins(command.prizes())));
     }
 
     @Transactional(readOnly = true)
     public StoredEvent findById(EventId id) {
-        return events.findById(id).orElseThrow(() -> new EventNotFoundException(id));
+        return eventRepository.findById(id).orElseThrow(() -> new EventNotFoundException(id));
     }
 
     @Transactional(readOnly = true)
     public List<StoredEvent> findAll() {
-        return events.findAll();
+        return eventRepository.findAll();
     }
 
     @Transactional(readOnly = true)
     public EventEvaluation evaluate(EventId id, WinProbabilities probabilities) {
-        return findById(id).event().evaluate(probabilities, rates);
+        return findById(id).event().evaluate(probabilities, exchangeRateProvider);
     }
 
     private Map<Integer, Set<Prize>> prizesByWins(List<PrizeCommand> prizes) {
@@ -69,12 +69,12 @@ public class EventService {
     private Prize toPrize(PrizeCommand prize) {
         return switch (prize) {
             case PrizeCommand.Cash cash -> new CashPrize(cash.amount());
-            case PrizeCommand.EventEntry entry -> new EventEntryPrize(entry.eventId(), loadPrizeEvent(entry.eventId()));
+            case PrizeCommand.EventEntry entry -> new EventEntryPrize(entry.eventId(), resolveReferencedPrizeEvent(entry.eventId()));
         };
     }
 
-    private MagicEvent loadPrizeEvent(EventId id) {
-        return events.findById(id)
+    private MagicEvent resolveReferencedPrizeEvent(EventId id) {
+        return eventRepository.findById(id)
                 .orElseThrow(() -> new InvalidEventException("Prize event " + id.value() + " does not exist"))
                 .event();
     }

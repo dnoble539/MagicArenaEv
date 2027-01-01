@@ -26,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest
 @Transactional
-class JpaEventRepositoryTest {
+class EventRepositoryAdapterTest {
 
     @Autowired
     private EventRepository repository;
