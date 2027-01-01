@@ -1,0 +1,131 @@
+databaseChangeLog:
+  - changeSet:
+      id: 001-create-magic-event
+      author: magic-arena-ev
+      changes:
+        - createTable:
+            tableName: magic_event
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_magic_event
+              - column:
+                  name: name
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uq_magic_event_name
+              - column:
+                  name: max_wins
+                  type: INT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: max_losses
+                  type: INT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: entry_fee_amount
+                  type: NUMERIC(19, 4)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: entry_fee_currency
+                  type: VARCHAR(16)
+                  constraints:
+                    nullable: false
+        - sql:
+            sql: >
+              ALTER TABLE magic_event ADD CONSTRAINT ck_magic_event_values
+              CHECK (max_wins >= 1 AND max_losses >= 1 AND entry_fee_amount >= 0)
+
+  - changeSet:
+      id: 001-create-prize
+      author: magic-arena-ev
+      changes:
+        - createTable:
+            tableName: prize
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_prize
+              - column:
+                  name: event_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_prize_event
+                    references: magic_event(id)
+              - column:
+                  name: wins
+                  type: INT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: type
+                  type: VARCHAR(16)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: amount
+                  type: NUMERIC(19, 4)
+              - column:
+                  name: currency
+                  type: VARCHAR(16)
+              - column:
+                  name: prize_event_id
+                  type: BIGINT
+                  constraints:
+                    foreignKeyName: fk_prize_prize_event
+                    references: magic_event(id)
+        - createIndex:
+            tableName: prize
+            indexName: ix_prize_event_id
+            columns:
+              - column:
+                  name: event_id
+        - sql:
+            sql: >
+              ALTER TABLE prize ADD CONSTRAINT ck_prize_values
+              CHECK (wins >= 0 AND (
+                (type = 'CASH' AND amount IS NOT NULL AND amount >= 0 AND currency IS NOT NULL AND prize_event_id IS NULL)
+                OR (type = 'EVENT_ENTRY' AND prize_event_id IS NOT NULL AND amount IS NULL AND currency IS NULL)))
+
+  - changeSet:
+      id: 001-create-exchange-rate
+      author: magic-arena-ev
+      changes:
+        - createTable:
+            tableName: exchange_rate
+            columns:
+              - column:
+                  name: from_currency
+                  type: VARCHAR(16)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: to_currency
+                  type: VARCHAR(16)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: rate
+                  type: NUMERIC(19, 6)
+                  constraints:
+                    nullable: false
+        - addPrimaryKey:
+            tableName: exchange_rate
+            columnNames: from_currency, to_currency
+            constraintName: pk_exchange_rate
+        - sql:
+            sql: ALTER TABLE exchange_rate ADD CONSTRAINT ck_exchange_rate_positive CHECK (rate > 0)
