@@ -1,7 +1,12 @@
 package com.stats.magicarena.api.event;
 
+import com.stats.magicarena.application.event.EventService;
+import com.stats.magicarena.domain.event.EventEvaluation;
+import com.stats.magicarena.domain.event.EventId;
+import com.stats.magicarena.domain.event.WinProbabilities;
 import com.stats.magicarena.domain.money.Currency;
 import com.stats.magicarena.domain.money.ExchangeRateProvider;
+import math.Probability;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -12,6 +17,10 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -31,6 +40,9 @@ class SeedDataTest {
     @Autowired
     private ExchangeRateProvider rates;
 
+    @Autowired
+    private EventService eventService;
+
     private EventApi api;
 
     @BeforeEach
@@ -47,23 +59,21 @@ class SeedDataTest {
             Limited Championship               | 338.36
             """)
     void seededEventsMatchResultsOfFormerHardcodedEvents(String name, double expectedNetWinnings) throws Exception {
-        api.calculate(idOfEvent(name), """
-                        { "winProbability": 0.57 }
-                        """)
+        api.evaluate(idOfEvent(name), "0.57")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.expectedNetWinnings.amount").value(expectedNetWinnings))
                 .andExpect(jsonPath("$.expectedNetWinnings.currency").value("GEMS"));
     }
 
     @Test
-    void limitedChampionshipWithFormerDefaultProbabilityForDayTwo() throws Exception {
-        long dayTwo = idOfEvent("Limited Championship Day 2");
+    void limitedChampionshipWithFormerDefaultProbabilityForDayTwo() {
+        EventId dayTwo = new EventId(idOfEvent("Limited Championship Day 2"));
+        WinProbabilities probabilities = new WinProbabilities(
+                new Probability(new BigDecimal("0.57")), Map.of(dayTwo, new Probability(new BigDecimal("0.5"))));
 
-        api.calculate(idOfEvent("Limited Championship"), """
-                        { "winProbability": 0.57, "prizeEventWinProbabilities": { "%d": 0.5 } }
-                        """.formatted(dayTwo))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.expectedNetWinnings.amount").value(-1477.14));
+        EventEvaluation evaluation = eventService.evaluate(new EventId(idOfEvent("Limited Championship")), probabilities);
+
+        assertThat(evaluation.expectedNetWinnings().amount().setScale(2, RoundingMode.HALF_UP)).isEqualByComparingTo("-1477.14");
     }
 
     @Test

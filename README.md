@@ -28,7 +28,7 @@ unter `/v3/api-docs`. Fehler kommen als Problem Details
 | `POST`  | `/api/events`                      | Event mit Preisstruktur anlegen             |
 | `GET`   | `/api/events`                      | Alle Events                                 |
 | `GET`   | `/api/events/{id}`                 | Ein Event                                   |
-| `POST`  | `/api/events/{id}/calculations`    | Verteilung und Erwartungswert berechnen     |
+| `GET`   | `/api/events/{id}/evaluation`      | Verteilung und Erwartungswert berechnen     |
 
 Event anlegen – ein Preis ist entweder ein Geldbetrag (`CASH`) oder die
 Teilnahme an einem bereits angelegten Event (`EVENT_ENTRY`):
@@ -41,11 +41,10 @@ Teilnahme an einem bereits angelegten Event (`EVENT_ENTRY`):
         { "type": "EVENT_ENTRY", "wins": 7, "eventId": 4 }
       ] }'
 
-Berechnen – `prizeEventWinProbabilities` ist optional und überschreibt die
-Wahrscheinlichkeit für einzelne Preis-Events (Schlüssel = Event-ID):
+Bewerten – `winProbability` (0 bis 1) gilt für jedes Spiel des Events und aller
+seiner Preis-Events:
 
-    curl -X POST localhost:8080/api/events/5/calculations -H "Content-Type: application/json" \
-      -d '{ "winProbability": 0.57, "prizeEventWinProbabilities": { "4": 0.5 } }'
+    curl "localhost:8080/api/events/5/evaluation?winProbability=0.57"
 
 ## Startdaten
 

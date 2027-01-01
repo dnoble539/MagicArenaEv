@@ -54,6 +54,10 @@ Das gilt rekursiv für verschachtelte Preis-Events; eine Wahrscheinlichkeit pro
 keine Preis-Events des Events sind (`MagicEvent.prizeEventIds()`), werden mit
 `UnknownPrizeEventException` abgelehnt, damit Tippfehler auffallen.
 
+Die REST-API nimmt bisher nur eine Wahrscheinlichkeit entgegen, die für das
+Event und alle Preis-Events gilt. Eigene Wahrscheinlichkeiten pro Preis-Event
+kann nur die Domain.
+
 Kreise (A → B → A) können nicht entstehen: Ein Preis-Event muss beim Anlegen
 bereits existieren, und Events werden nicht geändert.
 

@@ -27,10 +27,10 @@ class ApiDocumentationTest {
                 .andExpect(jsonPath("$.paths['/api/events'].post.responses['409']").exists())
                 .andExpect(jsonPath("$.paths['/api/events'].get.responses['200']").exists())
                 .andExpect(jsonPath("$.paths['/api/events/{id}'].get.responses['404']").exists())
-                .andExpect(jsonPath("$.paths['/api/events/{id}/calculations'].post.responses['200']").exists())
-                .andExpect(jsonPath("$.paths['/api/events/{id}/calculations'].post.responses['400']").exists())
-                .andExpect(jsonPath("$.paths['/api/events/{id}/calculations'].post.responses['404']").exists())
-                .andExpect(jsonPath("$.paths['/api/events/{id}/calculations'].post.responses['422']").exists())
+                .andExpect(jsonPath("$.paths['/api/events/{id}/evaluation'].get.responses['200']").exists())
+                .andExpect(jsonPath("$.paths['/api/events/{id}/evaluation'].get.responses['400']").exists())
+                .andExpect(jsonPath("$.paths['/api/events/{id}/evaluation'].get.responses['404']").exists())
+                .andExpect(jsonPath("$.paths['/api/events/{id}/evaluation'].get.responses['422']").exists())
                 .andExpect(jsonPath("$.components.schemas.CashPrizeDto").exists())
                 .andExpect(jsonPath("$.components.schemas.EventEntryPrizeDto").exists());
     }

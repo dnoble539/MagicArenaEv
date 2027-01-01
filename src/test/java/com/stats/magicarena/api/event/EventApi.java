@@ -5,6 +5,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -17,22 +18,18 @@ final class EventApi {
     }
 
     ResultActions postEvent(String json) throws Exception {
-        return postJson("/api/events", json);
+        return mvc.perform(post("/api/events").contentType(MediaType.APPLICATION_JSON).content(json));
     }
 
     String create(String json) throws Exception {
         return postEvent(json).andExpect(status().isCreated()).andReturn().getResponse().getHeader(HttpHeaders.LOCATION);
     }
 
-    ResultActions calculate(long eventId, String json) throws Exception {
-        return postJson("/api/events/" + eventId + "/calculations", json);
+    ResultActions evaluate(long eventId, String winProbability) throws Exception {
+        return mvc.perform(get("/api/events/{id}/evaluation", eventId).param("winProbability", winProbability));
     }
 
     static long idOf(String location) {
         return Long.parseLong(location.substring(location.lastIndexOf('/') + 1));
-    }
-
-    private ResultActions postJson(String path, String json) throws Exception {
-        return mvc.perform(post(path).contentType(MediaType.APPLICATION_JSON).content(json));
     }
 }

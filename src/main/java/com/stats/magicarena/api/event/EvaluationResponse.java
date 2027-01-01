@@ -7,7 +7,7 @@ import com.stats.magicarena.domain.event.WinProbabilities;
 import java.math.BigDecimal;
 import java.util.List;
 
-public record CalculationResponse(
+public record EvaluationResponse(
         long eventId,
         BigDecimal winProbability,
         List<WinCountProbabilityDto> winCountProbabilities,
@@ -18,8 +18,8 @@ public record CalculationResponse(
 
     private static final int PROBABILITY_SCALE = 6;
 
-    static CalculationResponse from(EventId eventId, WinProbabilities probabilities, EventEvaluation evaluation) {
-        return new CalculationResponse(
+    static EvaluationResponse from(EventId eventId, WinProbabilities probabilities, EventEvaluation evaluation) {
+        return new EvaluationResponse(
                 eventId.value(),
                 Decimals.normalized(probabilities.defaultProbability().winProb()),
                 evaluation.winCountProbabilities().entrySet().stream()

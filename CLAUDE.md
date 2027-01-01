@@ -100,11 +100,12 @@ Directs). Alle Arithmetik nutzt `BigDecimal` — nicht auf `double` umstellen.
   `evaluate(EventId, WinProbabilities)` bewertet ein gespeichertes Event mit dem
   `ExchangeRateProvider`. Exception: `EventNotFoundException`.
 - **`com.stats.magicarena.api`** — `event.EventController` und
-  `event.EventCalculationController` mit Request-/Response-Records, die selbst
-  mappen (`toCommand()` / `toDomain()` / `from(...)`). `PrizeDto` ist sealed
+  `event.EventEvaluationController` mit Request-/Response-Records, die selbst
+  mappen (`toCommand()` / `from(...)`). `PrizeDto` ist sealed
   und per Jackson-`type` polymorph (`CASH`, `EVENT_ENTRY`). Bean Validation in
-  DTOs nur für Pflichtfelder und den Wertebereich von Wahrscheinlichkeiten
-  (0..1, Typ-Invariante; MathLibs `Probability` prüft nur > 1, ohne Meldung);
+  DTOs und an Query-Parametern nur für Pflichtfelder und den Wertebereich von
+  Wahrscheinlichkeiten (0..1, Typ-Invariante; MathLibs `Probability` prüft
+  nur > 1, ohne Meldung);
   fachliche Regeln (z. B. `wins <= maxWins`) prüft allein die Domain.
   `Decimals` formatiert Zahlen: gespeicherte Werte nur normalisiert
   (`1500.0000` → `1500`), Berechnungsergebnisse kaufmännisch gerundet
@@ -208,19 +209,17 @@ Regeln:
   existieren, doppelte Preise je Siegzahl werden abgelehnt (400).
 - `GET /api/events` und `GET /api/events/{id}` lesen Events.
 - Es gibt vorerst kein Ändern oder Löschen.
-- Für die Berechnung gibt es einen Endpunkt für ein Event und eine
-  Gewinnwahrscheinlichkeit. Er liefert die Wahrscheinlichkeitsverteilung der
-  Siegzahlen und den Erwartungswert (Nettogewinn). Verschachtelte Preis-Events
-  werden standardmäßig mit der angefragten Wahrscheinlichkeit bewertet. Pro
-  Preis-Event lässt sich optional eine eigene Wahrscheinlichkeit übergeben:
-  `POST /api/events/{id}/calculations` mit dem Body
-  `{ "winProbability": 0.57, "prizeEventWinProbabilities": { "<eventId>": 0.5 } }`
-  (Map optional). Antwort 200 mit `eventId`, `winProbability`,
-  `winCountProbabilities` (`[{wins, probability}]`), `expectedPrizeValue`,
-  `entryFee`, `expectedNetWinnings` in der Währung der Startgebühr.
-- Wahrscheinlichkeiten werden validiert (0..1), IDs in
-  `prizeEventWinProbabilities` müssen Preis-Events des Events sein (sonst 400),
-  ein fehlender Wechselkurs ergibt 422. Fehler kommen als `ProblemDetail`.
+- `GET /api/events/{id}/evaluation?winProbability=0.57` bewertet ein Event. Die
+  Gewinnwahrscheinlichkeit gilt für jedes Spiel des Events und aller seiner
+  (auch verschachtelten) Preis-Events. Antwort 200 mit `eventId`,
+  `winProbability`, `winCountProbabilities` (`[{wins, probability}]`),
+  `expectedPrizeValue`, `entryFee`, `expectedNetWinnings` in der Währung der
+  Startgebühr.
+- Später sollen sich Gewinnwahrscheinlichkeiten genauer angeben lassen, pro
+  Spiel und pro Preis-Event. Die Domain kann Letzteres bereits
+  (`WinProbabilities`), die API bietet es bewusst noch nicht an.
+- `winProbability` ist Pflicht und wird validiert (0..1, sonst 400), ein
+  fehlender Wechselkurs ergibt 422. Fehler kommen als `ProblemDetail`.
 
 ### Qualitätsanforderungen
 
