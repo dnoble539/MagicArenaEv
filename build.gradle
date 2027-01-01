@@ -39,6 +39,11 @@ springBoot {
     mainClass = 'com.stats.magicarena.MagicArenaApplication'
 }
 
+// Fester Name, damit das Dockerfile nie ein altes Jar einer anderen Version findet.
+tasks.named('bootJar') {
+    archiveFileName = 'app.jar'
+}
+
 test {
     useJUnitPlatform()
     systemProperty 'spring.profiles.active', 'test'

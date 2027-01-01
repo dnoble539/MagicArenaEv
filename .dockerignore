@@ -1,0 +1,3 @@
+# Nur das ausführbare Jar gehört in den Build-Kontext.
+**
+!build/libs/app.jar

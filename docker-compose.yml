@@ -1,3 +1,6 @@
+# docker compose up -d                           nur PostgreSQL, für bootRun
+# docker compose --profile app up -d --build     alles; vorher ./gradlew bootJar
+# docker compose --profile app down              alles beenden, die Daten bleiben
 services:
   postgres:
     image: postgres:18
@@ -6,9 +9,64 @@ services:
       POSTGRES_USER: magicarena
       POSTGRES_PASSWORD: magicarena
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres-data:/var/lib/postgresql
+    networks:
+      - magic-arena
+    healthcheck:
+      # Über TCP: Der Server, der nur die Datenbank einrichtet, hört allein auf dem Unix-Socket.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "magicarena"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 60s
+      start_interval: 1s
+
+  backend:
+    profiles: ["app"]
+    build: .
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/magicarena
+      DB_USERNAME: magicarena
+      DB_PASSWORD: magicarena
+    networks:
+      - magic-arena
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/api/events"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 90s
+      start_interval: 2s
+    # Grenze für MaxRAMPercentage im Dockerfile
+    mem_limit: 768m
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+
+  frontend:
+    profiles: ["app"]
+    build: ./frontend
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-80}:8080"
+    networks:
+      - magic-arena
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 15s
+      start_interval: 1s
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+
+networks:
+  # Bewusst ohne festen Namen: Sonst teilten sich App und e2e-Tests ein Netzwerk samt "postgres".
+  magic-arena:
 
 volumes:
   postgres-data:

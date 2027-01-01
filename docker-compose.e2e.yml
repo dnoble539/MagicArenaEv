@@ -1,0 +1,21 @@
+# Wegwerf-Stack für die e2e-Tests, Aufruf siehe frontend/playwright.e2e.config.ts.
+# Der Name gilt auch ohne "-p" und trennt Container, Netzwerk und Volumes von der echten App.
+name: magic-arena-e2e
+
+services:
+  postgres:
+    ports: !reset []
+    volumes: !reset []
+    tmpfs:
+      - /var/lib/postgresql
+
+  frontend:
+    ports: !override
+      - "127.0.0.1:8090:8080"
+    # Nur hier: Sonst kennt nginx das Backend beim ersten Test vielleicht noch nicht.
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  postgres-data: !reset null
