@@ -1,0 +1,25 @@
+export default {
+  appName: 'Magic Arena EV',
+  language: 'Sprache',
+  allEvents: 'Alle Events',
+  createEvent: 'Event anlegen',
+  retry: 'Erneut versuchen',
+  serverUnavailable: 'Der Server antwortet gerade nicht.',
+  maxWins: 'Max. Siege',
+  maxLosses: 'Max. Niederlagen',
+  entryFee: 'Startgebühr',
+  noPrize: 'Kein Preis',
+  wins: '{n} Sieg | {n} Siege',
+  atWins: 'bei {n} Sieg | bei {n} Siegen',
+  unknownEvent: 'Event #{id}',
+  currency: {
+    GEMS: 'Gems',
+    GOLD: 'Gold',
+    EURO: 'Euro',
+    DOLLAR: 'Dollar',
+  },
+  pageNotFound: {
+    title: 'Seite nicht gefunden',
+    text: 'Unter dieser Adresse gibt es nichts. Vielleicht ist sie unvollständig.',
+  },
+}

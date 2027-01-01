@@ -1,0 +1,25 @@
+export default {
+  appName: 'Magic Arena EV',
+  language: 'Language',
+  allEvents: 'All events',
+  createEvent: 'Create event',
+  retry: 'Try again',
+  serverUnavailable: 'The server is not responding right now.',
+  maxWins: 'Max. wins',
+  maxLosses: 'Max. losses',
+  entryFee: 'Entry fee',
+  noPrize: 'No prize',
+  wins: '{n} win | {n} wins',
+  atWins: 'for {n} win | for {n} wins',
+  unknownEvent: 'Event #{id}',
+  currency: {
+    GEMS: 'Gems',
+    GOLD: 'Gold',
+    EURO: 'Euros',
+    DOLLAR: 'Dollars',
+  },
+  pageNotFound: {
+    title: 'Page not found',
+    text: 'There is nothing at this address. It may be incomplete.',
+  },
+}

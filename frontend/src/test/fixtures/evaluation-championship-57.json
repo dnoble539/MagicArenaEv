@@ -1,0 +1,50 @@
+{
+  "eventId": 5,
+  "winProbability": 0.57,
+  "winCountProbabilities": [
+    {
+      "wins": 0,
+      "probability": 0.1849
+    },
+    {
+      "wins": 1,
+      "probability": 0.210786
+    },
+    {
+      "wins": 2,
+      "probability": 0.180222
+    },
+    {
+      "wins": 3,
+      "probability": 0.136969
+    },
+    {
+      "wins": 4,
+      "probability": 0.09759
+    },
+    {
+      "wins": 5,
+      "probability": 0.066752
+    },
+    {
+      "wins": 6,
+      "probability": 0.04439
+    },
+    {
+      "wins": 7,
+      "probability": 0.078391
+    }
+  ],
+  "expectedPrizeValue": {
+    "amount": 5338.36,
+    "currency": "GEMS"
+  },
+  "entryFee": {
+    "amount": 5000,
+    "currency": "GEMS"
+  },
+  "expectedNetWinnings": {
+    "amount": 338.36,
+    "currency": "GEMS"
+  }
+}

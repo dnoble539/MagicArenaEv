@@ -2,3 +2,16 @@
 build/
 .gradle/
 out/
+
+# Eigene Einstellungen für docker compose, z. B. FRONTEND_PORT
+.env
+
+# Frontend
+node_modules/
+frontend/dist/
+frontend/coverage/
+frontend/test-results/
+frontend/playwright-report/
+frontend/auto-imports.d.ts
+frontend/components.d.ts
+*.tsbuildinfo

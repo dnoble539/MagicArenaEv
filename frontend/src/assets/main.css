@@ -1,0 +1,135 @@
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/bricolage-grotesque';
+@import 'tailwindcss';
+@import '@nuxt/ui';
+
+@theme static {
+  --font-sans: 'Inter Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', 'Segoe UI', system-ui, sans-serif;
+
+  --color-primary-strong: #213aa3;
+  --color-success-tint: #e4f4ea;
+  --color-error-tint: #fceceb;
+  --color-warning-tint: #fff3d9;
+  --color-placeholder: #e3e7ef;
+  --color-gem: #0e7c86;
+  --color-coin: #8a5a00;
+}
+
+/* Farben aus docs/frontend/design.md. Ohne Layer, damit sie die Vorgaben von Nuxt UI schlagen. */
+:root {
+  --ui-primary: #2b4acb;
+  --ui-success: #15703c;
+  --ui-error: #b3261e;
+  --ui-warning: #704600;
+
+  --ui-text: #141b2d;
+  --ui-text-highlighted: #141b2d;
+  --ui-text-toned: #525c75;
+  --ui-text-muted: #525c75;
+  --ui-text-dimmed: #525c75;
+
+  --ui-bg: #ffffff;
+  --ui-bg-muted: #f3f5f9;
+  --ui-bg-elevated: #e9edfb;
+  --ui-bg-accented: #e9edfb;
+  --ui-bg-inverted: #141b2d;
+
+  --ui-border: #d8dde8;
+  --ui-border-muted: #d8dde8;
+  --ui-border-accented: #78829b;
+
+  --ui-radius: 0.4rem;
+}
+
+/* Platz für den Fokusrahmen, wenn der Browser ein Feld an den oberen Rand scrollt. */
+html {
+  scroll-padding-top: 1rem;
+}
+
+body {
+  background: var(--ui-bg-muted);
+  color: var(--ui-text);
+}
+
+:focus-visible:not(h1) {
+  outline: 3px solid var(--ui-primary) !important;
+  outline-offset: 2px !important;
+}
+
+@utility page-width {
+  width: 100%;
+  max-width: 1120px;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 4vw, 2rem);
+}
+
+@utility card {
+  border: 1px solid var(--ui-border);
+  border-radius: 1rem;
+  background: var(--ui-bg);
+}
+
+/* Auf Handys schmal, damit Wörter in den Spalten nicht umbrechen. */
+@utility cell-padding {
+  padding-inline: clamp(5px, 4vw - 10px, 24px);
+
+  &:first-child {
+    padding-inline-start: clamp(10px, 4vw - 10px, 24px);
+  }
+
+  &:last-child {
+    padding-inline-end: clamp(10px, 4vw - 10px, 24px);
+  }
+}
+
+@utility head-cell {
+  @apply cell-padding py-3.5 align-bottom text-sm leading-[1.3] font-semibold text-muted;
+}
+
+@utility section-heading {
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+@utility text-link {
+  color: var(--color-primary-strong);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+
+  &:hover {
+    color: var(--ui-text);
+  }
+}
+
+/*
+ * Nicht `animation: none`: Auswahllisten warten auf das Ende ihrer Animation. Ohne sie träfe das
+ * Enter, mit dem man etwas auswählt, noch den Button darunter und öffnete die Liste wieder.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Windows-Kontrastmodus: Hintergründe und Schatten entfallen dort, also echte Rahmen setzen. */
+@media (forced-colors: active) {
+  button,
+  input,
+  [role='combobox'] {
+    border: 1px solid ButtonText;
+  }
+
+  [aria-pressed='true'] {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+}
