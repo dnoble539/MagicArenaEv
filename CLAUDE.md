@@ -133,8 +133,9 @@ Directs). Alle Arithmetik nutzt `BigDecimal` — nicht auf `double` umstellen.
   Startdaten dieselben Ergebnisse liefern wie die früheren Event-Klassen
   (Referenzwerte aus dem Code von `f587b20` bei p = 0,57).
 - **Fachliche Doku** — `src/main/java/com/stats/magicarena/domain/event/README.md`
-  (Formeln der Verteilung, Erwartungswert, Preis-Events, Genauigkeit). Bei
-  Änderungen an der Berechnung mitpflegen.
+  (Formeln der Verteilung, Erwartungswert, Preis-Events, Genauigkeit).
+  Bei Änderungen an der Berechnung mitpflegen. Formeln als LaTeX in
+  `math`-Codeblöcken schreiben, GitHub rendert sie.
 
 ## Migration zu Spring Boot (Zielbild, im Interview festgelegt)
 

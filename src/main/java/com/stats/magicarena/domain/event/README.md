@@ -12,14 +12,32 @@ derselben Gewinnwahrscheinlichkeit `p` gewonnen wird (`q = 1 − p`).
 Wahrscheinlichkeit, das Event mit genau `n` Siegen zu beenden. Mit
 `W = maxWins` und `L = maxLosses`:
 
-| Siege `n`     | Wie das Event endet                                                                                               | Wahrscheinlichkeit                                    |
-|---------------|-------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------|
-| `0`           | `L` Niederlagen in Folge                                                                                          | `q^L`                                                 |
-| `0 < n < W`   | mit der `L`-ten Niederlage; davor `n` Siege und `L − 1` Niederlagen in beliebiger Reihenfolge                     | `C(n + L − 1, n) · p^n · q^(L − 1) · q`               |
-| `W`           | mit dem `W`-ten Sieg; davor `W − 1` Siege und `l` Niederlagen (`0 ≤ l ≤ L − 1`) in beliebiger Reihenfolge          | `Σ_{l=0}^{L−1} C(W − 1 + l, W − 1) · p^(W − 1) · q^l · p` |
+**`n = 0`** – `L` Niederlagen in Folge:
 
-`C(n, k)` ist der Binomialkoeffizient. Der letzte Faktor (`· q` bzw. `· p`) ist
-das Spiel, das das Event beendet. Die Werte summieren sich zu 1.
+```math
+P(0) = q^{L}
+```
+
+**`0 < n < W`** – das Event endet mit der `L`-ten Niederlage; davor liegen `n`
+Siege und `L − 1` Niederlagen in beliebiger Reihenfolge:
+
+```math
+P(n) = \binom{n + L - 1}{n} \cdot p^{n} \cdot q^{L - 1} \cdot q
+```
+
+**`n = W`** – das Event endet mit dem `W`-ten Sieg; davor liegen `W − 1` Siege
+und `l` Niederlagen (`0 ≤ l ≤ L − 1`) in beliebiger Reihenfolge:
+
+```math
+P(W) = \sum_{l=0}^{L-1} \binom{W - 1 + l}{W - 1} \cdot p^{W - 1} \cdot q^{l} \cdot p
+```
+
+Die großen Klammern sind Binomialkoeffizienten („a über b“). Der letzte Faktor
+(`q` bzw. `p`) ist das Spiel, das das Event beendet. Die Werte summieren sich zu 1:
+
+```math
+\sum_{n=0}^{W} P(n) = 1
+```
 
 Beispiel Premier Draft (`W = 7`, `L = 3`) bei `p = 0,5`: `P(0) = 0,125`,
 `P(1) = P(2) = 0,1875`, …, `P(7) = 0,08984375`.
@@ -28,7 +46,13 @@ Beispiel Premier Draft (`W = 7`, `L = 3`) bei `p = 0,5`: `P(0) = 0,125`,
 
 `MagicEvent.evaluate(...)` liefert eine `EventEvaluation`:
 
-- **Erwarteter Preiswert** `E = Σ_n P(n) · Wert(Preise bei n Siegen)`.
+- **Erwarteter Preiswert** `E`, wobei `V(n)` der Wert aller Preise bei `n` Siegen
+  ist:
+
+  ```math
+  E = \sum_{n=0}^{W} P(n) \cdot V(n)
+  ```
+
   Mehrere Preise einer Siegzahl werden addiert, eine Siegzahl ohne Eintrag
   bringt nichts.
 - **Erwarteter Nettogewinn** `E − Startgebühr`.
