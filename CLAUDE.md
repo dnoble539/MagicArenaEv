@@ -13,6 +13,13 @@ Windows: use `gradlew.bat`. Bash/git-bash: use `./gradlew`.
   Needs PostgreSQL: `docker compose up -d` (DB/User/Passwort `magicarena`,
   überschreibbar per `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`).
 
+- Frontend (in `frontend/`, Node >= 26): `npm ci`, `npm run dev`, `npm run check`
+  (Format, Lint, Typen, Tests mit Abdeckung >= 80 %, Build, Browsertests mit axe).
+  Ein einzelner Test: `npx vitest run src/domain/events.test.ts`, im Browser
+  `npx playwright test e2e/ui/detail.spec.ts`.
+- Alles in Containern: `gradlew.bat bootJar`, dann
+  `docker compose --profile app up -d --build`.
+
 Tests laufen mit dem Profil `test` (in `build.gradle` gesetzt) gegen H2 im
 PostgreSQL-Modus mit `DATABASE_TO_LOWER` (`src/test/resources/application-test.yml`).
 Jeder Spring-Kontext bekommt per `${random.uuid}` eine eigene In-Memory-DB:
@@ -137,6 +144,26 @@ Directs). Alle Arithmetik nutzt `BigDecimal` — nicht auf `double` umstellen.
   Bei Änderungen an der Berechnung mitpflegen. Formeln als LaTeX in
   `math`-Codeblöcken schreiben, GitHub rendert sie.
 
+## Frontend
+
+Vue 3 + TypeScript + Nuxt UI in `frontend/`, eigener nginx-Container. Vor
+Änderungen `docs/frontend/plan.md` (Anforderungen, Entscheidungen, Qualitätsregeln)
+und `docs/frontend/design.md` (Farben, Maße, Ansagen, Fokus) lesen und mitpflegen.
+
+- Schichten wie im Backend, per ESLint erzwungen: `pages → components →
+  composables → api/domain`. `domain` kennt weder Vue noch HTTP noch Texte.
+- Nuxt UI ohne Nuxt: Komponenten einzeln importieren
+  (`@nuxt/ui/components/Button.vue`), Theme in `nuxt-ui.options.ts`. Überschreibt
+  man dort Klassen, müssen es dieselben Varianten sein wie in der Vorgabe.
+- Alle Texte in `src/i18n/messages/{de,en}`, beide Sprachen immer zusammen ändern.
+- Serverfehler nach Statuscode übersetzen, nie nach dem Text der Antwort.
+- Grenzen 15 Siege / 7 Niederlagen gelten nur im Frontend: Darüber rechnet die
+  MathLib falsch (`Long`-Überlauf bei Fakultäten).
+- `src/test/fixtures` sind echte Antworten des Backends. Ändert sich die API, neu
+  aufnehmen und `src/api/schemas.ts` anpassen.
+- `e2e/ui` prüft jeden Zustand im Browser gegen vorgegebene Antworten, `e2e/stack`
+  den echten Stack.
+
 ## Migration zu Spring Boot (Zielbild, im Interview festgelegt)
 
 Die Entscheidungen aus dem Interview. Die Migration (Plan unten) ist
@@ -152,7 +179,8 @@ abgeschlossen; neuer Code folgt weiterhin diesem Zielbild.
 - springdoc-openapi (Swagger-UI) zur API-Dokumentation.
 - Bean Validation für Eingaben, Fehlerantworten als `ProblemDetail` (RFC 7807).
 - Vorerst **keine Authentifizierung**. Später kommt Keycloak o. Ä. hinzu
-  (spätestens mit einem Frontend), deshalb nichts verbauen, was das erschwert.
+  (spätestens, bevor die App im Netz erreichbar ist; bis dahin hängt alles nur an
+  `127.0.0.1`), deshalb nichts verbauen, was das erschwert.
 - MathLib (JitPack) bleibt die Abhängigkeit für die Wahrscheinlichkeitsrechnung.
 
 ### Architektur: Onion / DDD

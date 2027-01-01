@@ -1,12 +1,43 @@
 # magic-arena-ev
 
 Erwartungswert-Rechner für Magic: The Gathering Arena Events (Drafts / Arena
-Directs) als Spring-Boot-REST-Service. Ausgelagert aus `TT-Siegwahrscheinlichkeit`.
+Directs): Spring-Boot-REST-Service mit Vue-Frontend. Ausgelagert aus
+`TT-Siegwahrscheinlichkeit`.
 
 Wie Verteilung, Erwartungswert und Preis-Events berechnet werden, steht in
 [`domain/event/README.md`](src/main/java/com/stats/magicarena/domain/event/README.md).
 
-## Build & Run
+## Alles in Containern starten
+
+Braucht Docker und ein JDK 21.
+
+    gradlew.bat bootJar
+    docker compose --profile app up -d --build
+
+Die App läuft dann unter <http://magic-arena-ev.localhost>. Chrome, Edge und
+Firefox leiten diese Adresse ohne weitere Einrichtung auf den eigenen Rechner.
+
+Für die Adresse **<http://magic-arena-ev.test>** ohne „localhost“ ist einmalig ein
+Eintrag in der hosts-Datei nötig. Das erledigt ein Skript. Es braucht
+Administratorrechte und fragt danach, Aufruf in einer PowerShell im Projektordner:
+
+    Start-Process powershell -Verb RunAs -ArgumentList "-NoExit -ExecutionPolicy Bypass -File ""$PWD\scripts\setup-hostname.ps1"""
+
+Linux und macOS: `sudo sh scripts/setup-hostname.sh`. Wie man den Eintrag wieder
+entfernt, steht jeweils oben im Skript.
+
+Beenden, die Daten bleiben erhalten (mit `-v` würden sie gelöscht):
+
+    docker compose --profile app down
+
+Ist Port 80 belegt, eine Datei `.env` mit der Zeile `FRONTEND_PORT=8088` anlegen.
+Der Port gehört dann in die Adresse.
+
+Erreichbar ist die App nur vom eigenen Rechner. Das Frontend reicht `/api` und die
+Swagger UI (`/swagger-ui.html`) an das Backend weiter. Eine Anmeldung gibt es noch
+nicht, deshalb so nicht ins Netz stellen.
+
+## Backend entwickeln
 
     docker compose up -d
     gradlew.bat build
@@ -16,6 +47,22 @@ Wie Verteilung, Erwartungswert und Preis-Events berechnet werden, steht in
 laufen ohne Docker gegen H2.
 
 Benötigt ein JDK 21 (Gradle-Toolchain).
+
+## Frontend entwickeln
+
+Vue 3, TypeScript und Nuxt UI, zu finden in `frontend/`. Braucht Node 26 und ein
+laufendes Backend (`bootRun`).
+
+    cd frontend
+    npm ci
+    npm run dev        # http://localhost:5173, leitet /api an localhost:8080 weiter
+    npm run check      # Format, Lint, Typen, Tests mit Abdeckung, Build, Browsertests
+
+Die Browsertests laufen in Microsoft Edge. `npm run test:e2e` prüft zusätzlich den
+echten Stack; der Aufruf dafür steht in `frontend/playwright.e2e.config.ts`.
+
+Anforderungen, Entscheidungen und Qualitätsregeln: [`docs/frontend/plan.md`](docs/frontend/plan.md),
+Gestaltung: [`docs/frontend/design.md`](docs/frontend/design.md).
 
 ## API
 
